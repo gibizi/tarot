@@ -87,6 +87,7 @@
   .stat-pill{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--text-dim); min-width:92px; }
   .stat-pill b{ display:block; font-size:18px; color:var(--text); font-family:var(--font-display); margin-top:2px; }
   .home-actions{ display:flex; flex-direction:column; gap:8px; padding:0 4px; }
+  .home-actions-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .filter-sec-label{ font-size:13px; color:var(--text-dim); font-weight:700; margin-bottom:6px; }
   .dir-toggle-row{ display:flex; gap:8px; }
   .toggle-btn.is-on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
@@ -214,6 +215,15 @@
 
   .section-sep{ height:1px; background:var(--border); margin:2px 0; }
   .sections-scroll{ display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+
+  /* ---------- dictionary ---------- */
+  .dict-tabs{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  .dict-tabs .btn{ padding:9px 4px; font-size:12.5px; }
+  .dict-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; padding:2px 2px 8px; }
+  .dict-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
+  .dict-tile img{ display:block; width:100%; border-radius:8px; }
+  .dict-tile .dict-label{ font-size:11.5px; color:var(--text-dim); text-align:center; line-height:1.3; }
+  .dict-keyword-wrap{ display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; }
 </style>
 </head>
 <body>
@@ -233,9 +243,12 @@
     <div class="home-stats" id="home-stats"></div>
     <div class="home-actions">
       <button class="btn btn-primary" id="btn-start">시작하기</button>
-      <button class="btn btn-ghost" id="btn-random-play">랜덤 플레이</button>
-      <button class="btn btn-ghost" id="btn-go-record-home">오답 기록</button>
-      <button class="btn btn-ghost" id="btn-go-cards-home">카드 관리</button>
+      <div class="home-actions-grid">
+        <button class="btn btn-ghost" id="btn-random-play">랜덤 플레이</button>
+        <button class="btn btn-ghost" id="btn-go-dict-home">사전</button>
+        <button class="btn btn-ghost" id="btn-go-record-home">오답 기록</button>
+        <button class="btn btn-ghost" id="btn-go-cards-home">카드 관리</button>
+      </div>
     </div>
   </section>
 
@@ -306,6 +319,30 @@
     <div class="sections-scroll" id="cards-mastered-wrap"></div>
     <div class="section-sep"></div>
     <div class="sections-scroll" id="cards-excluded-wrap"></div>
+  </section>
+
+  <!-- ===================== DICTIONARY ===================== -->
+  <section class="view" id="view-dict">
+    <div class="record-head">
+      <h2>사전</h2>
+      <button class="btn btn-ghost btn-small" id="btn-dict-home">홈</button>
+    </div>
+    <div class="dict-tabs">
+      <button type="button" class="btn toggle-btn is-on dict-tab-btn" data-tab="all">총</button>
+      <button type="button" class="btn toggle-btn dict-tab-btn" data-tab="up">정방향</button>
+      <button type="button" class="btn toggle-btn dict-tab-btn" data-tab="down">역방향</button>
+      <button type="button" class="btn toggle-btn dict-tab-btn" data-tab="keyword">키워드</button>
+    </div>
+    <div>
+      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="major" style="margin-bottom:8px;">메이저 아르카나</button>
+      <div class="suit-grid">
+        <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="wands">완드</button>
+        <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="cups">컵</button>
+        <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="swords">소드</button>
+        <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="pentacles">펜타클</button>
+      </div>
+    </div>
+    <div id="dict-list"></div>
   </section>
 
   <!-- ===================== FILTER / SELECT ===================== -->
@@ -1100,6 +1137,66 @@
   function goRecord(){ renderRecord(); show("view-record"); }
   function goCards(){ renderCards(); show("view-cards"); }
 
+  var dictState = { tab:"all", suits:{} };
+  function dictPool(){
+    var anySuit = Object.keys(dictState.suits).some(function(s){ return dictState.suits[s]; });
+    if(!anySuit) return allPoolItems;
+    return allPoolItems.filter(function(item){ return dictState.suits[item.suit]; });
+  }
+  function renderDict(){
+    var list = document.getElementById("dict-list");
+    list.innerHTML = "";
+    var pool = dictPool();
+    if(dictState.tab === "keyword"){
+      var set = {};
+      pool.forEach(function(item){ item.tokens.forEach(function(t){ set[t] = true; }); });
+      var keywords = Object.keys(set).sort(function(a,b){ return a.localeCompare(b, "ko"); });
+      if(keywords.length === 0){
+        var empty = document.createElement("div");
+        empty.className = "empty-note"; empty.textContent = "해당하는 키워드가 없습니다.";
+        list.appendChild(empty);
+        return;
+      }
+      var wrap = document.createElement("div");
+      wrap.className = "dict-keyword-wrap";
+      keywords.forEach(function(kw){
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = kw;
+        chip.addEventListener("click", function(){ openKeywordModal(kw); });
+        wrap.appendChild(chip);
+      });
+      list.appendChild(wrap);
+    }else{
+      var items = pool.filter(function(item){
+        if(dictState.tab === "up") return item.dir === "up";
+        if(dictState.tab === "down") return item.dir === "down";
+        return true;
+      });
+      var grid = document.createElement("div");
+      grid.className = "dict-grid";
+      items.forEach(function(item){
+        var tile = document.createElement("div");
+        tile.className = "dict-tile";
+        tile.innerHTML = '<img src="' + item.img + '" alt="">' +
+          '<div class="dict-label">' + escapeHtml(item.name) + ' ' + escapeHtml(item.dirLabel) + '</div>';
+        tile.addEventListener("click", function(){ openCardModal(item.name, item.dirLabel); });
+        grid.appendChild(tile);
+      });
+      list.appendChild(grid);
+    }
+  }
+  function goDict(){
+    dictState = { tab:"all", suits:{} };
+    document.querySelectorAll(".dict-tab-btn").forEach(function(btn){
+      btn.classList.toggle("is-on", btn.getAttribute("data-tab") === "all");
+    });
+    document.querySelectorAll(".dict-suit-btn").forEach(function(btn){ btn.classList.remove("is-on"); });
+    renderDict();
+    show("view-dict");
+  }
+
   function updateFilterGoEnabled(){
     var anyDir = filterState.dirs.up || filterState.dirs.down;
     var anySuit = Object.keys(filterState.suits).some(function(s){ return filterState.suits[s]; });
@@ -1152,11 +1249,28 @@
   });
   document.getElementById("btn-go-record-home").addEventListener("click", goRecord);
   document.getElementById("btn-go-cards-home").addEventListener("click", goCards);
+  document.getElementById("btn-go-dict-home").addEventListener("click", goDict);
   document.getElementById("btn-submit").addEventListener("click", handleSubmit);
   document.getElementById("btn-result-home").addEventListener("click", goHome);
   document.getElementById("btn-result-record").addEventListener("click", goRecord);
   document.getElementById("btn-record-home").addEventListener("click", goHome);
   document.getElementById("btn-cards-home").addEventListener("click", goHome);
+  document.getElementById("btn-dict-home").addEventListener("click", goHome);
+  document.querySelectorAll(".dict-tab-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      dictState.tab = btn.getAttribute("data-tab");
+      document.querySelectorAll(".dict-tab-btn").forEach(function(b){ b.classList.toggle("is-on", b === btn); });
+      renderDict();
+    });
+  });
+  document.querySelectorAll(".dict-suit-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var suit = btn.getAttribute("data-suit");
+      dictState.suits[suit] = !dictState.suits[suit];
+      btn.classList.toggle("is-on", dictState.suits[suit]);
+      renderDict();
+    });
+  });
   document.getElementById("modal-confirm").addEventListener("click", function(){
     document.getElementById("modal-overlay").classList.remove("is-active");
     advance();
