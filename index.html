@@ -90,6 +90,9 @@
   .filter-sec-label{ font-size:13px; color:var(--text-dim); font-weight:700; margin-bottom:8px; }
   .dir-toggle-row{ display:flex; gap:8px; }
   .toggle-btn.is-on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .qty-row{ display:flex; align-items:center; gap:6px; }
+  .qty-btn{ width:auto; flex:0 0 auto; padding:10px 12px; font-size:13px; }
+  .qty-value{ flex:1; text-align:center; font-family:var(--font-display); font-size:22px; }
 
   /* ---------- quiz top bar ---------- */
   .quiz-top{ display:flex; align-items:center; justify-content:space-between; }
@@ -116,6 +119,14 @@
   .dir-pill.up{ background:var(--accent-soft); color:var(--accent); }
   .dir-pill.down{ background:var(--violet-soft); color:var(--violet); }
   .keyword-box{ width:240px; max-width:70vw; padding:18px 16px; text-align:center; font-size:14.5px; line-height:2; color:var(--text); }
+  .keyword-display{ font-family:var(--font-display); font-size:22px; text-align:center; color:var(--accent); padding:4px 6px; }
+
+  .options-grid{ display:grid; grid-template-columns:repeat(3, auto); gap:6px; justify-content:center; }
+  .grid-tile{ position:relative; border-radius:8px; overflow:hidden; border:2px solid var(--border); cursor:pointer; line-height:0; }
+  .grid-tile img{ display:block; height:min(78px, 15vh); width:auto; }
+  .grid-tile.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft) inset; }
+  .grid-tile.correct-flash{ border-color:var(--success); }
+  .grid-tile.wrong-flash{ border-color:var(--danger); }
 
   .question-prompt{ font-size:14px; color:var(--text-dim); text-align:center; padding:0 6px; }
 
@@ -202,7 +213,7 @@
     </div>
     <div>
       <h1 class="home-title">타로카드<br><b>외우기 게임</b></h1>
-      <p class="home-sub" style="margin-top:12px;">카드 이름과 방향이 나오면 올바른 키워드를 맞혀보세요.<br>한 판에 10문제, 틀리면 3번까지 기회가 있습니다.</p>
+      <p class="home-sub" style="margin-top:12px;">카드 이름과 방향이 나오면 올바른 키워드를 맞혀보세요.<br>틀리면 3번까지 기회가 있습니다.</p>
     </div>
     <div class="home-stats" id="home-stats"></div>
     <div class="home-actions">
@@ -227,6 +238,7 @@
         <img id="quiz-card-img" src="" alt="카드 이미지">
         <div class="keyword-box" id="quiz-keyword-box" style="display:none;"></div>
       </div>
+      <div class="keyword-display" id="quiz-overlap-keyword" style="display:none;"></div>
       <div class="card-name" id="quiz-card-name">카드 이름</div>
       <span class="dir-pill up" id="quiz-dir-pill">정방향</span>
     </div>
@@ -235,6 +247,7 @@
 
     <div id="quiz-options-single" class="options-single"></div>
     <div id="quiz-options-multi" class="options-multi"></div>
+    <div id="quiz-options-grid" class="options-grid"></div>
 
     <div class="quiz-footer">
       <button class="btn btn-primary" id="btn-submit" disabled>제출</button>
@@ -247,7 +260,7 @@
   <section class="view" id="view-result">
     <h2 style="text-align:center;">결과</h2>
     <div class="result-score">
-      <span class="num" id="result-score-num">0</span><span class="den"> / 10</span>
+      <span class="num" id="result-score-num">0</span><span class="den" id="result-score-den"> / 10</span>
       <div class="caption" id="result-caption"></div>
     </div>
     <div class="wrong-table" id="result-wrong-wrap"></div>
@@ -303,6 +316,16 @@
         <button type="button" class="btn toggle-btn filter-suit-btn" data-suit="pentacles">펜타클</button>
       </div>
     </div>
+    <div>
+      <div class="filter-sec-label">퀴즈 개수</div>
+      <div class="qty-row">
+        <button type="button" class="btn btn-ghost qty-btn" id="qty-minus5">-5</button>
+        <button type="button" class="btn btn-ghost qty-btn" id="qty-minus1">-1</button>
+        <div class="qty-value" id="qty-value">10</div>
+        <button type="button" class="btn btn-ghost qty-btn" id="qty-plus1">+1</button>
+        <button type="button" class="btn btn-ghost qty-btn" id="qty-plus5">+5</button>
+      </div>
+    </div>
     <button class="btn btn-primary" id="btn-filter-go" style="margin-top:auto;" disabled>시작</button>
   </section>
 
@@ -335,15 +358,15 @@
   var STORAGE_KEY = "tarotMemoryGameHistory_v1";
   var CARD_STATS_KEY = "tarotMemoryGameCardStats_v1";
   var EXCLUDED_KEY = "tarotMemoryGameExcluded_v1";
-  var TOTAL_Q = 10;
-  var TYPE_SINGLE = 4, TYPE_MULTI = 5;
+  var TOTAL_Q = 10; // current session's question count (reset per game in startGame)
+  var DEFAULT_Q = 10, MIN_Q = 5, MAX_Q = 40;
   var MASTER_MIN_SEEN = 2;
 
   var allCards = [];
   var allPoolItems = [];  // every quizzable card+direction item
   var session = null; // current in-progress game
-  var currentFilter = null; // { suits:[...], dirs:[...] } or null = no filter
-  var filterState = { dirs:{up:true, down:true}, suits:{} };
+  var currentFilter = null; // { suits:[...], dirs:[...], count:n } or null = no filter
+  var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q };
 
   function keyOf(item){ return item.cardId + "|" + item.dir; }
 
@@ -493,64 +516,103 @@
 
   function labelOf(item){ return item.name + " " + item.dirLabel; }
 
+  function buildSingleQuestion(item, pool){
+    var correct = item.tokens[0];
+    var others = pool.filter(function(p){
+      return p !== item && item.tokens.indexOf(p.tokens[0]) === -1;
+    });
+    var shuffledOthers = shuffle(others);
+    var distractors = [];
+    for(var i=0;i<shuffledOthers.length && distractors.length<3;i++){
+      var t = shuffledOthers[i].tokens[0];
+      if(t !== correct && distractors.indexOf(t) === -1){ distractors.push(t); }
+    }
+    var options = shuffle([correct].concat(distractors));
+    return { item:item, type:"single", options:options, correctAnswer:correct,
+             attemptsLeft:3, selected:null, resolved:false };
+  }
+
+  function buildMultiQuestion(item, pool){
+    var allTokensFlat = [];
+    pool.forEach(function(p){ p.tokens.forEach(function(t){ allTokensFlat.push(t); }); });
+    var correctTokens = item.tokens.slice();
+    var needed = Math.max(0, 10 - correctTokens.length);
+    var distractorPoolShuffled = shuffle(uniq(allTokensFlat).filter(function(t){
+      return correctTokens.indexOf(t) === -1;
+    }));
+    var chosenDistractors = distractorPoolShuffled.slice(0, needed);
+    var allOptions = shuffle(correctTokens.concat(chosenDistractors));
+    return { item:item, type:"multi", options:allOptions, correctAnswer:correctTokens,
+              attemptsLeft:3, selected:[], resolved:false };
+  }
+
+  function buildGuessQuestion(item, pool){
+    var correctLabel = labelOf(item);
+    var otherItems = pool.filter(function(p){ return p !== item; });
+    var shuffledOtherItems = shuffle(otherItems);
+    var distractorLabels = [];
+    for(var j=0;j<shuffledOtherItems.length && distractorLabels.length<3;j++){
+      var lbl = labelOf(shuffledOtherItems[j]);
+      if(lbl !== correctLabel && distractorLabels.indexOf(lbl) === -1){ distractorLabels.push(lbl); }
+    }
+    var labelOptions = shuffle([correctLabel].concat(distractorLabels));
+    return { item:item, type:"guess", options:labelOptions, correctAnswer:correctLabel,
+             attemptsLeft:3, selected:null, resolved:false };
+  }
+
+  // finds a keyword shared by 2+ pool entries and builds a "pick every matching card" question
+  function buildOverlapQuestion(pool){
+    var groups = {};
+    pool.forEach(function(item){
+      item.tokens.forEach(function(tok){
+        if(!groups[tok]) groups[tok] = [];
+        if(groups[tok].indexOf(item) === -1) groups[tok].push(item);
+      });
+    });
+    var eligible = Object.keys(groups).filter(function(tok){ return groups[tok].length >= 2; });
+    if(eligible.length === 0) return null;
+    var token = eligible[Math.floor(Math.random()*eligible.length)];
+    var matches = shuffle(groups[token]);
+    var correctItems = matches.slice(0, Math.min(5, matches.length));
+    var nonMatches = shuffle(pool.filter(function(item){ return correctItems.indexOf(item) === -1; }));
+    var distractorCount = Math.max(0, Math.min(9 - correctItems.length, nonMatches.length));
+    var distractors = nonMatches.slice(0, distractorCount);
+    var choices = shuffle(correctItems.concat(distractors)).map(function(it){
+      return { item: it, correct: correctItems.indexOf(it) !== -1 };
+    });
+    return { type:"overlap", keyword:token, choices:choices,
+             correctKeys: correctItems.map(keyOf), attemptsLeft:3, selected:[], resolved:false };
+  }
+
   function buildQuestions(){
     var activePool = getActivePool();
+    var overlapQ = TOTAL_Q >= 3 ? buildOverlapQuestion(activePool) : null;
+    var reserved = overlapQ ? 2 : 1; // overlap + guess, or just guess
+    var randCount = Math.max(0, TOTAL_Q - reserved);
+
     var shuffledPool = shuffle(activePool);
-    var chosenItems = shuffledPool.slice(0, TOTAL_Q);
-    var typesBase = shuffle(
-      Array(TYPE_SINGLE).fill("single").concat(Array(TYPE_MULTI).fill("multi"))
-    );
-    var types = typesBase.concat(["guess"]);
+    var chosenItems = shuffledPool.slice(0, randCount + 1); // last one is for the guess question
+    var randItems = chosenItems.slice(0, randCount);
+    var guessItem = chosenItems[randCount] || shuffledPool[0];
 
-    var allTokensFlat = [];
-    activePool.forEach(function(p){ p.tokens.forEach(function(t){ allTokensFlat.push(t); }); });
+    var nSingle = Math.ceil(randCount/2), nMulti = randCount - nSingle;
+    var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
 
-    return chosenItems.map(function(item, idx){
-      var type = types[idx];
-      if(type === "single"){
-        var correct = item.tokens[0];
-        var others = activePool.filter(function(p){
-          return p !== item && item.tokens.indexOf(p.tokens[0]) === -1;
-        });
-        var shuffledOthers = shuffle(others);
-        var distractors = [];
-        for(var i=0;i<shuffledOthers.length && distractors.length<3;i++){
-          var t = shuffledOthers[i].tokens[0];
-          if(t !== correct && distractors.indexOf(t) === -1){ distractors.push(t); }
-        }
-        var options = shuffle([correct].concat(distractors));
-        return { item:item, type:"single", options:options, correctAnswer:correct,
-                 attemptsLeft:3, selected:null, resolved:false };
-      }else if(type === "multi"){
-        var correctTokens = item.tokens.slice();
-        var needed = Math.max(0, 10 - correctTokens.length);
-        var distractorPoolShuffled = shuffle(uniq(allTokensFlat).filter(function(t){
-          return correctTokens.indexOf(t) === -1;
-        }));
-        var chosenDistractors = distractorPoolShuffled.slice(0, needed);
-        var allOptions = shuffle(correctTokens.concat(chosenDistractors));
-        return { item:item, type:"multi", options:allOptions, correctAnswer:correctTokens,
-                  attemptsLeft:3, selected:[], resolved:false };
-      }else{
-        var correctLabel = labelOf(item);
-        var otherItems = activePool.filter(function(p){ return p !== item; });
-        var shuffledOtherItems = shuffle(otherItems);
-        var distractorLabels = [];
-        for(var j=0;j<shuffledOtherItems.length && distractorLabels.length<3;j++){
-          var lbl = labelOf(shuffledOtherItems[j]);
-          if(lbl !== correctLabel && distractorLabels.indexOf(lbl) === -1){ distractorLabels.push(lbl); }
-        }
-        var labelOptions = shuffle([correctLabel].concat(distractorLabels));
-        return { item:item, type:"guess", options:labelOptions, correctAnswer:correctLabel,
-                 attemptsLeft:3, selected:null, resolved:false };
-      }
+    var questions = randItems.map(function(item, idx){
+      return typesForRand[idx] === "single" ? buildSingleQuestion(item, activePool) : buildMultiQuestion(item, activePool);
     });
+    if(overlapQ){ questions.push(overlapQ); }
+    questions.push(buildGuessQuestion(guessItem, activePool));
+    return questions;
   }
 
   // ---------- quiz flow ----------
   function startGame(filter){
     currentFilter = filter || null;
-    session = { questions: buildQuestions(), index: 0, score: 0, wrong: [] };
+    var desired = (filter && filter.count) ? filter.count : DEFAULT_Q;
+    var poolSize = getActivePool().length;
+    TOTAL_Q = Math.max(1, Math.min(desired, poolSize));
+    session = { questions: buildQuestions(), index: 0, score: 0, wrong: [], total: TOTAL_Q };
     show("view-quiz");
     renderQuestion();
   }
@@ -570,20 +632,29 @@
       chancesWrap.appendChild(dot);
     }
 
+    var frameEl = document.getElementById("quiz-card-frame");
     var imgEl = document.getElementById("quiz-card-img");
     var kwBox = document.getElementById("quiz-keyword-box");
+    var overlapKw = document.getElementById("quiz-overlap-keyword");
     var nameEl = document.getElementById("quiz-card-name");
     var pill = document.getElementById("quiz-dir-pill");
 
+    frameEl.style.display = "block";
+    imgEl.style.display = "none";
+    kwBox.style.display = "none";
+    overlapKw.style.display = "none";
+    nameEl.style.display = "none";
+    pill.style.display = "none";
+
     if(q.type === "guess"){
-      imgEl.style.display = "none";
       kwBox.style.display = "block";
       kwBox.innerHTML = q.item.tokens.map(function(t){ return escapeHtml(t); }).join("<br>");
-      nameEl.style.display = "none";
-      pill.style.display = "none";
+    }else if(q.type === "overlap"){
+      frameEl.style.display = "none";
+      overlapKw.style.display = "block";
+      overlapKw.textContent = "“" + q.keyword + "”";
     }else{
       imgEl.style.display = "block";
-      kwBox.style.display = "none";
       imgEl.src = q.item.img;
       nameEl.style.display = "block";
       nameEl.textContent = q.item.name;
@@ -594,11 +665,13 @@
 
     var singleWrap = document.getElementById("quiz-options-single");
     var multiWrap = document.getElementById("quiz-options-multi");
-    singleWrap.innerHTML = ""; multiWrap.innerHTML = "";
+    var gridWrap = document.getElementById("quiz-options-grid");
+    singleWrap.innerHTML = ""; multiWrap.innerHTML = ""; gridWrap.innerHTML = "";
+    singleWrap.style.display = "none"; multiWrap.style.display = "none"; gridWrap.style.display = "none";
 
     if(q.type === "multi"){
       document.getElementById("quiz-prompt").textContent = "이 카드에 해당하는 키워드를 모두 고르세요.";
-      singleWrap.style.display = "none"; multiWrap.style.display = "flex";
+      multiWrap.style.display = "flex";
       q.options.forEach(function(opt){
         var c = document.createElement("button");
         c.type = "button"; c.className = "chip"; c.textContent = opt;
@@ -611,11 +684,28 @@
         });
         multiWrap.appendChild(c);
       });
+    }else if(q.type === "overlap"){
+      document.getElementById("quiz-prompt").textContent = "이 키워드를 포함하는 카드를 모두 고르세요.";
+      gridWrap.style.display = "grid";
+      q.choices.forEach(function(choice){
+        var k = keyOf(choice.item);
+        var tile = document.createElement("div");
+        tile.className = "grid-tile";
+        if(q.selected.indexOf(k) !== -1) tile.classList.add("selected");
+        tile.innerHTML = '<img src="' + choice.item.img + '" alt="">';
+        tile.addEventListener("click", function(){
+          var i = q.selected.indexOf(k);
+          if(i === -1){ q.selected.push(k); tile.classList.add("selected"); }
+          else{ q.selected.splice(i,1); tile.classList.remove("selected"); }
+          updateSubmitEnabled();
+        });
+        gridWrap.appendChild(tile);
+      });
     }else{
       document.getElementById("quiz-prompt").textContent = q.type === "guess"
         ? "이 카드로 알맞은 것은?"
         : "이 카드의 올바른 키워드를 하나 고르세요.";
-      singleWrap.style.display = "flex"; multiWrap.style.display = "none";
+      singleWrap.style.display = "flex";
       q.options.forEach(function(opt){
         var b = document.createElement("button");
         b.type = "button"; b.className = "opt"; b.textContent = opt;
@@ -635,7 +725,7 @@
   function updateSubmitEnabled(){
     var q = currentQ();
     var btn = document.getElementById("btn-submit");
-    if(q.type === "multi"){ btn.disabled = q.selected.length === 0; }
+    if(q.type === "multi" || q.type === "overlap"){ btn.disabled = q.selected.length === 0; }
     else{ btn.disabled = !q.selected; }
   }
 
@@ -650,11 +740,16 @@
     var q = currentQ();
     var correct;
     if(q.type === "multi"){ correct = sameSet(q.selected, q.correctAnswer); }
+    else if(q.type === "overlap"){ correct = sameSet(q.selected, q.correctKeys); }
     else{ correct = q.selected === q.correctAnswer; }
 
     if(correct){
       session.score++;
-      recordCardStat(q.item, false);
+      if(q.type === "overlap"){
+        q.choices.filter(function(c){ return c.correct; }).forEach(function(c){ recordCardStat(c.item, false); });
+      }else{
+        recordCardStat(q.item, false);
+      }
       showToast("정답!", "ok");
       setTimeout(advance, 700);
     }else{
@@ -667,11 +762,20 @@
       if(q.attemptsLeft > 0){
         renderQuestion();
       }else{
-        recordCardStat(q.item, true);
-        session.wrong.push({ name:q.item.name, dirLabel:q.item.dirLabel });
-        var answerText = q.type === "multi" ? q.correctAnswer.join(", ") : q.correctAnswer;
-        document.getElementById("modal-answer-text").innerHTML =
-          '<b>' + q.item.name + ' ' + q.item.dirLabel + '</b>의 정답은<br>' + escapeHtml(answerText) + ' 입니다.';
+        if(q.type === "overlap"){
+          var correctChoices = q.choices.filter(function(c){ return c.correct; });
+          correctChoices.forEach(function(c){ recordCardStat(c.item, true); });
+          session.wrong.push({ name: '"' + q.keyword + '"', dirLabel:"겹치는 키워드" });
+          var labelsText = correctChoices.map(function(c){ return labelOf(c.item); }).join(", ");
+          document.getElementById("modal-answer-text").innerHTML =
+            '<b>"' + escapeHtml(q.keyword) + '"</b> 키워드를 포함하는 카드는<br>' + escapeHtml(labelsText) + ' 입니다.';
+        }else{
+          recordCardStat(q.item, true);
+          session.wrong.push({ name:q.item.name, dirLabel:q.item.dirLabel });
+          var answerText = q.type === "multi" ? q.correctAnswer.join(", ") : q.correctAnswer;
+          document.getElementById("modal-answer-text").innerHTML =
+            '<b>' + q.item.name + ' ' + q.item.dirLabel + '</b>의 정답은<br>' + escapeHtml(answerText) + ' 입니다.';
+        }
         document.getElementById("modal-overlay").classList.add("is-active");
       }
     }
@@ -694,6 +798,7 @@
       id: "s_" + Date.now() + "_" + Math.floor(Math.random()*1000),
       date: new Date().toISOString(),
       score: session.score,
+      total: session.total,
       wrong: session.wrong
     };
     addHistoryEntry(entry);
@@ -702,11 +807,14 @@
   }
 
   function renderResult(entry){
+    var total = entry.total || 10;
     document.getElementById("result-score-num").textContent = entry.score;
+    document.getElementById("result-score-den").textContent = " / " + total;
     var cap = document.getElementById("result-caption");
-    if(entry.score === TOTAL_Q) cap.textContent = "전부 맞혔습니다.";
-    else if(entry.score >= 7) cap.textContent = "잘했어요.";
-    else if(entry.score >= 4) cap.textContent = "조금만 더 연습해 봐요.";
+    var ratio = entry.score / total;
+    if(entry.score === total) cap.textContent = "전부 맞혔습니다.";
+    else if(ratio >= 0.7) cap.textContent = "잘했어요.";
+    else if(ratio >= 0.4) cap.textContent = "조금만 더 연습해 봐요.";
     else cap.textContent = "틀린 카드를 다시 살펴보세요.";
 
     var wrap = document.getElementById("result-wrong-wrap");
@@ -739,11 +847,11 @@
     }
     var totalPlays = history.length;
     var last = history[history.length-1];
-    var avg = Math.round(history.reduce(function(s,h){ return s+h.score; },0) / history.length * 10) / 10;
+    var avgPct = Math.round(history.reduce(function(s,h){ return s + h.score/(h.total||10); },0) / history.length * 1000) / 10;
     wrap.innerHTML =
       '<div class="stat-pill">플레이 횟수<b>' + totalPlays + '회</b></div>' +
-      '<div class="stat-pill">최근 점수<b>' + last.score + ' / 10</b></div>' +
-      '<div class="stat-pill">평균 점수<b>' + avg + ' / 10</b></div>';
+      '<div class="stat-pill">최근 점수<b>' + last.score + ' / ' + (last.total||10) + '</b></div>' +
+      '<div class="stat-pill">평균 정답률<b>' + avgPct + '%</b></div>';
   }
 
   // ---------- card detail modal ----------
@@ -832,7 +940,7 @@
         '<div class="srow-top">' +
           '<span class="srow-idx">' + idx + '</span>' +
           '<span class="srow-date">' + fmtDate(entry.date) + '</span>' +
-          '<span class="srow-score">' + entry.score + '/10</span>' +
+          '<span class="srow-score">' + entry.score + '/' + (entry.total||10) + '</span>' +
           '<button type="button" class="srow-del" data-id="' + entry.id + '">✕</button>' +
         '</div>' +
         '<div class="srow-wrong">' + wrongStr + '</div>';
@@ -939,10 +1047,15 @@
     var anySuit = Object.keys(filterState.suits).some(function(s){ return filterState.suits[s]; });
     document.getElementById("btn-filter-go").disabled = !(anyDir && anySuit);
   }
+  function setQty(n){
+    filterState.count = Math.max(MIN_Q, Math.min(MAX_Q, n));
+    document.getElementById("qty-value").textContent = filterState.count;
+  }
   function goFilter(){
-    filterState = { dirs:{up:true, down:true}, suits:{} };
+    filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q };
     document.querySelectorAll(".filter-dir-btn").forEach(function(btn){ btn.classList.add("is-on"); });
     document.querySelectorAll(".filter-suit-btn").forEach(function(btn){ btn.classList.remove("is-on"); });
+    setQty(DEFAULT_Q);
     updateFilterGoEnabled();
     show("view-filter");
   }
@@ -969,8 +1082,12 @@
   document.getElementById("btn-filter-go").addEventListener("click", function(){
     var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
     var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
-    startGame({ dirs: dirs, suits: suits });
+    startGame({ dirs: dirs, suits: suits, count: filterState.count });
   });
+  document.getElementById("qty-minus5").addEventListener("click", function(){ setQty(filterState.count - 5); });
+  document.getElementById("qty-minus1").addEventListener("click", function(){ setQty(filterState.count - 1); });
+  document.getElementById("qty-plus1").addEventListener("click", function(){ setQty(filterState.count + 1); });
+  document.getElementById("qty-plus5").addEventListener("click", function(){ setQty(filterState.count + 5); });
   document.getElementById("btn-quiz-back").addEventListener("click", function(){
     document.getElementById("modal-overlay").classList.remove("is-active");
     goHome();
