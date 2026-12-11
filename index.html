@@ -122,12 +122,18 @@
   .keyword-box{ width:240px; max-width:70vw; padding:18px 16px; text-align:center; font-size:14.5px; line-height:2; color:var(--text); }
   .keyword-display{ font-family:var(--font-display); font-size:22px; text-align:center; color:var(--accent); padding:4px 6px; }
 
-  .options-grid{ display:grid; grid-template-columns:repeat(3, auto); gap:6px; justify-content:center; }
+  .options-grid{ display:grid; grid-template-columns:repeat(3, auto); gap:8px; justify-content:center; }
   .grid-tile{ position:relative; border-radius:8px; overflow:hidden; border:2px solid var(--border); cursor:pointer; line-height:0; }
-  .grid-tile img{ display:block; height:min(78px, 15vh); width:auto; }
-  .grid-tile.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft) inset; }
+  .grid-tile img{ display:block; height:min(104px, 18vh); width:auto; }
+  .grid-tile::after{ content:""; position:absolute; inset:0; background:rgba(202,161,77,0.5); opacity:0; transition:opacity .15s ease; }
+  .grid-tile.selected{ border-color:var(--accent); }
+  .grid-tile.selected::after{ opacity:1; }
   .grid-tile.correct-flash{ border-color:var(--success); }
   .grid-tile.wrong-flash{ border-color:var(--danger); }
+
+  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .kw-tile img{ width:60px; border-radius:8px; }
+  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; }
 
   .question-prompt{ font-size:14px; color:var(--text-dim); text-align:center; padding:0 6px; }
 
@@ -347,6 +353,15 @@
       <span class="dir-pill" id="card-modal-pill"></span>
       <div class="answer" id="card-modal-keywords"></div>
       <button class="btn btn-primary" id="card-modal-close">닫기</button>
+    </div>
+  </div>
+
+  <!-- ===================== KEYWORD DETAIL MODAL ===================== -->
+  <div class="modal-overlay" id="keyword-modal-overlay">
+    <div class="modal-box">
+      <div class="answer" id="keyword-modal-title"></div>
+      <div class="options-grid" id="keyword-modal-grid" style="max-height:52vh; overflow-y:auto;"></div>
+      <button class="btn btn-primary" id="keyword-modal-close">닫기</button>
     </div>
   </div>
 
@@ -766,13 +781,13 @@
         if(q.type === "overlap"){
           var correctChoices = q.choices.filter(function(c){ return c.correct; });
           correctChoices.forEach(function(c){ recordCardStat(c.item, true); });
-          session.wrong.push({ name: '"' + q.keyword + '"', dirLabel:"겹치는 키워드" });
+          session.wrong.push({ kind:"overlap", keyword:q.keyword });
           var labelsText = correctChoices.map(function(c){ return labelOf(c.item); }).join(", ");
           document.getElementById("modal-answer-text").innerHTML =
             '<b>"' + escapeHtml(q.keyword) + '"</b> 키워드를 포함하는 카드는<br>' + escapeHtml(labelsText) + ' 입니다.';
         }else{
           recordCardStat(q.item, true);
-          session.wrong.push({ name:q.item.name, dirLabel:q.item.dirLabel });
+          session.wrong.push({ kind:"card", name:q.item.name, dirLabel:q.item.dirLabel });
           var answerText = q.type === "multi" ? q.correctAnswer.join(", ") : q.correctAnswer;
           document.getElementById("modal-answer-text").innerHTML =
             '<b>' + q.item.name + ' ' + q.item.dirLabel + '</b>의 정답은<br>' + escapeHtml(answerText) + ' 입니다.';
@@ -780,6 +795,19 @@
         document.getElementById("modal-overlay").classList.add("is-active");
       }
     }
+  }
+
+  function normalizeWrong(w){
+    if(w.kind) return w;
+    if(w.dirLabel === "겹치는 키워드"){
+      return { kind:"overlap", keyword: w.name.replace(/^"|"$/g, "") };
+    }
+    return { kind:"card", name:w.name, dirLabel:w.dirLabel };
+  }
+
+  function wrongLabel(w){
+    w = normalizeWrong(w);
+    return w.kind === "overlap" ? ('"' + w.keyword + '" (겹치는 키워드)') : (w.name + ' ' + w.dirLabel);
   }
 
   function escapeHtml(s){
@@ -831,7 +859,7 @@
       entry.wrong.forEach(function(w){
         var row = document.createElement("div");
         row.className = "wrong-row";
-        row.innerHTML = '<span class="nm">' + escapeHtml(w.name) + ' ' + escapeHtml(w.dirLabel) + '</span>';
+        row.innerHTML = '<span class="nm">' + escapeHtml(wrongLabel(w)) + '</span>';
         wrap.appendChild(row);
       });
     }
@@ -871,6 +899,21 @@
     document.getElementById("card-modal-overlay").classList.add("is-active");
   }
 
+  function openKeywordModal(keyword){
+    var matches = allPoolItems.filter(function(item){ return item.tokens.indexOf(keyword) !== -1; });
+    var grid = document.getElementById("keyword-modal-grid");
+    grid.innerHTML = "";
+    matches.forEach(function(item){
+      var tile = document.createElement("div");
+      tile.className = "kw-tile";
+      tile.innerHTML = '<img src="' + item.img + '" alt="">' +
+        '<div class="kw-label">' + escapeHtml(item.name) + ' ' + escapeHtml(item.dirLabel) + '</div>';
+      grid.appendChild(tile);
+    });
+    document.getElementById("keyword-modal-title").innerHTML = '<b>"' + escapeHtml(keyword) + '"</b> 키워드를 포함하는 카드';
+    document.getElementById("keyword-modal-overlay").classList.add("is-active");
+  }
+
   // ---------- record ----------
   function renderRecord(){
     var history = loadHistory();
@@ -881,34 +924,38 @@
 
     var counts = {};
     history.forEach(function(h){
-      h.wrong.forEach(function(w){
-        var k = w.name + "|" + w.dirLabel;
-        counts[k] = (counts[k]||0) + 1;
+      h.wrong.forEach(function(raw){
+        var w = normalizeWrong(raw);
+        var k = w.kind === "overlap" ? ("overlap|" + w.keyword) : ("card|" + w.name + "|" + w.dirLabel);
+        if(!counts[k]){ counts[k] = { count:0, kind:w.kind, name:w.name, dirLabel:w.dirLabel, keyword:w.keyword }; }
+        counts[k].count++;
       });
     });
-    var ranked = Object.keys(counts).map(function(k){
-      var parts = k.split("|");
-      return {name:parts[0], dirLabel:parts[1], count:counts[k]};
-    }).sort(function(a,b){ return b.count - a.count; }).slice(0,3);
+    var ranked = Object.keys(counts).map(function(k){ return counts[k]; })
+      .sort(function(a,b){ return b.count - a.count; }).slice(0,3);
 
     var top3Title = document.createElement("div");
     top3Title.className = "sec-title"; top3Title.style.marginBottom = "4px";
-    top3Title.textContent = "가장 많이 틀린 카드 TOP 3";
+    top3Title.textContent = "가장 많이 틀린 문제 TOP 3";
     top3Wrap.appendChild(top3Title);
 
     if(ranked.length === 0){
       var empty = document.createElement("div");
-      empty.className = "empty-note"; empty.textContent = "아직 틀린 카드 기록이 없습니다.";
+      empty.className = "empty-note"; empty.textContent = "아직 틀린 문제 기록이 없습니다.";
       top3Wrap.appendChild(empty);
     }else{
       var list = document.createElement("div"); list.className = "top3";
       ranked.forEach(function(r, i){
         var row = document.createElement("div"); row.className = "top3-row";
+        var label = r.kind === "overlap" ? ('"' + r.keyword + '" 겹치는 키워드') : (r.name + ' ' + r.dirLabel);
         row.innerHTML =
           '<span class="top3-rank">' + (i+1) + '</span>' +
-          '<span class="top3-name">' + escapeHtml(r.name) + ' ' + escapeHtml(r.dirLabel) + '</span>' +
+          '<span class="top3-name">' + escapeHtml(label) + '</span>' +
           '<span class="top3-count">' + r.count + '회</span>';
-        row.addEventListener("click", function(){ openCardModal(r.name, r.dirLabel); });
+        row.addEventListener("click", function(){
+          if(r.kind === "overlap"){ openKeywordModal(r.keyword); }
+          else{ openCardModal(r.name, r.dirLabel); }
+        });
         list.appendChild(row);
       });
       top3Wrap.appendChild(list);
@@ -930,7 +977,9 @@
       if(entry.wrong.length === 0){
         wrongStr = '<span class="perfect">만점 (틀린 카드 없음)</span>';
       }else{
-        wrongStr = entry.wrong.map(function(w){
+        wrongStr = entry.wrong.map(function(raw){
+          var w = normalizeWrong(raw);
+          if(w.kind === "overlap"){ return escapeHtml('"' + w.keyword + '"') + "(겹침)"; }
           var compact = w.name.replace(/\s+/g, "");
           var mark = w.dirLabel === "정방향" ? "정" : "역";
           return escapeHtml(compact) + "(" + mark + ")";
@@ -1106,6 +1155,9 @@
   });
   document.getElementById("card-modal-close").addEventListener("click", function(){
     document.getElementById("card-modal-overlay").classList.remove("is-active");
+  });
+  document.getElementById("keyword-modal-close").addEventListener("click", function(){
+    document.getElementById("keyword-modal-overlay").classList.remove("is-active");
   });
 
   fetch("cards.json")
