@@ -623,6 +623,15 @@
     });
     return out;
   }
+  var dictNoReverseExtras = [];
+  function buildDictNoReverseExtras(cards){
+    return cards.filter(function(c){ return !(c.reversed && c.reversed.length); }).map(function(c){
+      return {
+        cardId: c.id, name: c.name, suit: c.suit, dir: "down", dirLabel: "역방향",
+        img: "thumbs_reversed/" + c.img, tokens: [], noMeaning: true
+      };
+    });
+  }
 
   function getActivePool(){
     var base = allPoolItems;
@@ -1014,13 +1023,20 @@
     for(var i=0;i<allPoolItems.length;i++){
       if(allPoolItems[i].name === name && allPoolItems[i].dirLabel === dirLabel){ item = allPoolItems[i]; break; }
     }
+    if(!item){
+      for(var j=0;j<dictNoReverseExtras.length;j++){
+        if(dictNoReverseExtras[j].name === name && dictNoReverseExtras[j].dirLabel === dirLabel){ item = dictNoReverseExtras[j]; break; }
+      }
+    }
     if(!item) return;
     document.getElementById("card-modal-img").src = item.img;
     document.getElementById("card-modal-name").textContent = item.name;
     var pill = document.getElementById("card-modal-pill");
     pill.textContent = item.dirLabel;
     pill.className = "dir-pill " + item.dir;
-    document.getElementById("card-modal-keywords").innerHTML = item.tokens.map(function(t){ return escapeHtml(t); }).join(", ");
+    document.getElementById("card-modal-keywords").innerHTML = item.tokens.length
+      ? item.tokens.map(function(t){ return escapeHtml(t); }).join(", ")
+      : "이 카드는 역방향 의미가 따로 없습니다.";
     document.getElementById("card-modal-overlay").classList.add("is-active");
   }
 
@@ -1562,9 +1578,10 @@
     return HANGUL_INITIALS[Math.floor((code - 0xAC00) / 588)];
   }
   function dictPool(){
+    var base = allPoolItems.concat(dictNoReverseExtras);
     var anySuit = Object.keys(dictState.suits).some(function(s){ return dictState.suits[s]; });
-    if(!anySuit) return allPoolItems;
-    return allPoolItems.filter(function(item){ return dictState.suits[item.suit]; });
+    if(!anySuit) return base;
+    return base.filter(function(item){ return dictState.suits[item.suit]; });
   }
   function renderDict(){
     var list = document.getElementById("dict-list");
@@ -1798,6 +1815,7 @@
     .then(function(cards){
       allCards = cards;
       allPoolItems = buildPool(allCards);
+      dictNoReverseExtras = buildDictNoReverseExtras(allCards);
       renderHome();
     })
     .catch(function(){
