@@ -222,7 +222,7 @@
   .spread-list-btn .spread-list-count{ font-size:13px; color:var(--accent); white-space:nowrap; font-weight:700; }
 
   .spread-modal-box{ gap:10px; padding:20px 18px; max-width:400px; max-height:88vh; overflow-y:auto; }
-  .spread-modal-box.is-drawn{ max-width:640px; max-height:94vh; }
+  .spread-modal-box.is-drawn{ max-width:760px; max-height:95vh; }
   .spread-modal-box.is-drawn #spread-modal-desc,
   .spread-modal-box.is-drawn #spread-modal-positions{ display:none; }
   .modal-overlay.spread-wide{ padding:10px; }
@@ -242,8 +242,9 @@
   .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
   .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
-  .spread-draw-tooltip{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px; text-align:center; background:rgba(10,8,22,.94); border:1px solid var(--accent); border-radius:14px; padding:16px 14px; padding-top:22px; z-index:5; pointer-events:none; }
-  .spread-draw-tooltip.anchor-bottom{ justify-content:flex-end; padding-top:16px; padding-bottom:22px; }
+  .spread-draw-tooltip{ position:absolute; left:0; right:0; display:none; flex-direction:column; align-items:center; gap:4px; text-align:center; background:rgba(20,14,38,.98); border:1px solid var(--accent); border-radius:12px; padding:10px 14px; z-index:20; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  .spread-draw-tooltip.pos-above{ bottom:calc(100% + 8px); }
+  .spread-draw-tooltip.pos-below{ top:calc(100% + 8px); }
   .spread-draw-tooltip.is-active{ display:flex; }
   .spread-draw-tooltip .spread-draw-pos{ font-size:11px; color:var(--text-dim); }
   .spread-draw-tooltip .spread-draw-name{ font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; font-family:var(--font-display); }
@@ -1377,11 +1378,11 @@
       preview: "연애·인간관계를 좀 더 다각도로 자세히 보고 싶을 때",
       desc: "연애·인간관계를 살펴볼 때 쓰는 스프레드. 나와 상대의 마음, 관계의 현재와 미래를 함께 볼 수 있어요.",
       positions: [
-        { n:1, label:"나의 마음", x:20, y:28, desc:"내가 느끼는 감정" },
-        { n:2, label:"상대의 마음", x:80, y:28, desc:"상대가 느끼는 감정" },
-        { n:3, label:"관계의 현재", x:50, y:12, desc:"지금 관계의 상태" },
-        { n:4, label:"장애물", x:20, y:72, desc:"관계를 가로막는 요소" },
-        { n:5, label:"극복 방법", x:80, y:72, desc:"장애물을 넘는 방법/조언" },
+        { n:1, label:"나의 마음", x:25, y:16, desc:"내가 느끼는 감정" },
+        { n:2, label:"상대의 마음", x:75, y:16, desc:"상대가 느끼는 감정" },
+        { n:3, label:"관계의 현재", x:50, y:42, desc:"지금 관계의 상태" },
+        { n:4, label:"장애물", x:25, y:68, desc:"관계를 가로막는 요소" },
+        { n:5, label:"극복 방법", x:75, y:68, desc:"장애물을 넘는 방법/조언" },
         { n:6, label:"결과", x:50, y:90, desc:"관계가 향하는 방향" }
       ]
     },
@@ -1502,7 +1503,8 @@
   function showSpreadTooltip(pinEl, p, d){
     pinEl.classList.add("is-pressed");
     var tip = document.getElementById("spread-draw-tooltip");
-    tip.classList.toggle("anchor-bottom", p.y < 50);
+    tip.classList.toggle("pos-below", p.y < 50);
+    tip.classList.toggle("pos-above", p.y >= 50);
     tip.innerHTML =
       '<div class="spread-draw-pos">' + p.n + '. ' + escapeHtml(p.label) + '</div>' +
       '<div class="spread-draw-name">' + escapeHtml(d.name) + ' <span class="dir-pill ' + d.dir + '">' + d.dirLabel + '</span></div>' +
@@ -1514,21 +1516,29 @@
     document.getElementById("spread-draw-tooltip").classList.remove("is-active");
   }
   function drawnRatioFor(sp){
-    if(sp.id === "celtic" || sp.id === "horseshoe") return "3/4";
+    if(sp.id === "celtic" || sp.id === "horseshoe" || sp.id === "relationship") return "3/4";
     var map = { "3.2/1":"1.6/1", "2.2/1":"1.3/1", "2/1":"1.3/1" };
     return map[sp.ratio] || sp.ratio || "4/3";
   }
   function pinWidthFor(count){
-    if(count <= 1) return 110;
-    if(count <= 3) return 84;
-    if(count <= 4) return 72;
-    if(count <= 7) return 58;
+    if(count <= 1) return 120;
+    if(count <= 3) return 90;
+    if(count <= 4) return 76;
+    if(count <= 7) return 60;
     return 50;
+  }
+  function applyDiagramHeight(diagram, ratioStr){
+    var parts = String(ratioStr).split("/");
+    var w = parseFloat(parts[0]) || 4, h = parseFloat(parts[1]) || 3;
+    var width = diagram.offsetWidth;
+    if(width) diagram.style.height = (width * h / w) + "px";
   }
   function renderSpreadDiagram(sp, drawn){
     var diagram = document.getElementById("spread-modal-diagram");
     diagram.innerHTML = "";
-    diagram.style.aspectRatio = drawn ? drawnRatioFor(sp) : (sp.ratio || "4/3");
+    var ratioStr = drawn ? drawnRatioFor(sp) : (sp.ratio || "4/3");
+    diagram.style.aspectRatio = ratioStr;
+    applyDiagramHeight(diagram, ratioStr);
     var pinW = pinWidthFor(sp.count);
     sp.positions.forEach(function(p, idx){
       if(drawn){
