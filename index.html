@@ -1566,13 +1566,24 @@
       diagram.style.width = newWidth + "px";
     }
   }
+  function computePreDrawHeight(sp){
+    var ys = sp.positions.map(function(p){ return p.y; });
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    return Math.round(90 + (maxY - minY) * 2.2);
+  }
   function renderSpreadDiagram(sp, drawn){
     var diagram = document.getElementById("spread-modal-diagram");
     diagram.innerHTML = "";
     var layout = drawn ? computeDrawnLayout(sp) : null;
-    var ratioStr = drawn ? layout.ratioStr : (sp.ratio || "4/3");
-    diagram.style.aspectRatio = ratioStr;
-    applyDiagramHeight(diagram, ratioStr);
+    if(drawn){
+      diagram.style.aspectRatio = layout.ratioStr;
+      applyDiagramHeight(diagram, layout.ratioStr);
+    } else {
+      diagram.style.aspectRatio = "";
+      diagram.style.margin = "0 auto";
+      diagram.style.width = "100%";
+      diagram.style.height = computePreDrawHeight(sp) + "px";
+    }
     var pinW = drawn ? (layout.pct / 100) * diagram.offsetWidth : 0;
     sp.positions.forEach(function(p, idx){
       if(drawn){
