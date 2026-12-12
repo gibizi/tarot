@@ -133,9 +133,9 @@
   .grid-tile.correct-flash{ border-color:var(--success); }
   .grid-tile.wrong-flash{ border-color:var(--danger); }
 
-  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; min-width:0; }
+  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; min-width:0; overflow:hidden; }
   .kw-tile img{ width:60px; border-radius:8px; }
-  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; overflow-wrap:break-word; word-break:keep-all; }
+  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; max-width:100%; overflow-wrap:anywhere; word-break:break-all; }
 
   .question-prompt{ font-size:13px; color:var(--text-dim); text-align:center; padding:0 6px; }
 
@@ -406,7 +406,7 @@
   <div class="modal-overlay" id="keyword-modal-overlay">
     <div class="modal-box">
       <div class="answer" id="keyword-modal-title"></div>
-      <div class="options-grid" id="keyword-modal-grid" style="max-height:52vh; overflow-y:auto;"></div>
+      <div class="options-grid" id="keyword-modal-grid" style="max-height:52vh; overflow-y:auto; overflow-x:hidden;"></div>
       <button class="btn btn-primary" id="keyword-modal-close">닫기</button>
     </div>
   </div>
