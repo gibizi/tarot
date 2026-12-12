@@ -1534,6 +1534,8 @@
     if(count <= 7) return 15;
     return 12;
   }
+  var CARD_ASPECT = 1.82;
+  var CARD_HALF_ASPECT = CARD_ASPECT / 2;
   function computeDrawnLayout(sp){
     var xs = sp.positions.map(function(p){ return p.x; });
     var ys = sp.positions.map(function(p){ return p.y; });
@@ -1542,18 +1544,31 @@
     var basePct = basePctFor(sp.count);
     var maxPctByX = 2 * Math.max(1, Math.min(minX, 100 - maxX));
     var pct = Math.min(basePct, maxPctByX);
-    var need1 = 0.75 * pct / Math.max(1, minY);
-    var need2 = 0.75 * pct / Math.max(1, 100 - maxY);
+    var need1 = CARD_HALF_ASPECT * pct / Math.max(1, minY);
+    var need2 = CARD_HALF_ASPECT * pct / Math.max(1, 100 - maxY);
     var hOverW = Math.max(need1, need2) * 1.1;
-    hOverW = Math.max(0.55, Math.min(hOverW, 1.75));
+    hOverW = Math.max(0.55, Math.min(hOverW, 1.95));
     var ratioStr = "100/" + Math.round(hOverW * 100);
     return { pct: pct, ratioStr: ratioStr };
   }
   function applyDiagramHeight(diagram, ratioStr){
     var parts = String(ratioStr).split("/");
     var w = parseFloat(parts[0]) || 4, h = parseFloat(parts[1]) || 3;
+    var hOverW = h / w;
+    diagram.style.width = "100%";
+    diagram.style.margin = "0 auto";
     var width = diagram.offsetWidth;
-    if(width) diagram.style.height = (width * h / w) + "px";
+    if(!width) return;
+    diagram.style.height = (width * hOverW) + "px";
+    var box = document.querySelector(".spread-modal-box");
+    var maxH = parseFloat(getComputedStyle(box).maxHeight);
+    if(maxH && box.scrollHeight > maxH + 1){
+      var excess = box.scrollHeight - maxH;
+      var newHeight = Math.max(140, diagram.offsetHeight - excess - 4);
+      var newWidth = Math.min(width, newHeight / hOverW);
+      diagram.style.height = newHeight + "px";
+      diagram.style.width = newWidth + "px";
+    }
   }
   function renderSpreadDiagram(sp, drawn){
     var diagram = document.getElementById("spread-modal-diagram");
@@ -1571,7 +1586,7 @@
         pin.style.left = p.x + "%";
         pin.style.top = p.y + "%";
         pin.style.width = pinW + "px";
-        pin.style.margin = (-pinW * 0.75) + "px 0 0 " + (-pinW / 2) + "px";
+        pin.style.margin = (-pinW * CARD_HALF_ASPECT) + "px 0 0 " + (-pinW / 2) + "px";
         pin.innerHTML = '<span class="pin-badge">' + p.n + '</span><img src="' + d.img + '" alt="">' +
           '<span class="pin-caption">' + escapeHtml(p.label) + '</span>';
         pin.addEventListener("pointerdown", function(ev){ ev.preventDefault(); showSpreadTooltip(pin, p, d); });
