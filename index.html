@@ -378,7 +378,7 @@
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus1">+1</button>
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus5">+5</button>
       </div>
-      <button type="button" class="btn btn-ghost" id="btn-filter-wrong" style="margin-top:8px;" disabled>오답 위주로</button>
+      <button type="button" class="btn toggle-btn" id="btn-filter-wrong" style="margin-top:16px;">오답 위주로</button>
     </div>
     <button class="btn btn-primary" id="btn-filter-go" style="margin-top:auto;" disabled>시작</button>
   </section>
@@ -429,7 +429,7 @@
   var allPoolItems = [];  // every quizzable card+direction item
   var session = null; // current in-progress game
   var currentFilter = null; // { suits:[...], dirs:[...], count:n } or null = no filter
-  var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q };
+  var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false };
 
   function keyOf(item){ return item.cardId + "|" + item.dir; }
 
@@ -1205,7 +1205,7 @@
         var tile = document.createElement("div");
         tile.className = "dict-tile";
         tile.innerHTML = '<img src="' + item.img + '" alt="">' +
-          '<div class="dict-label">' + escapeHtml(item.name) + ' ' + escapeHtml(item.dirLabel) + '</div>';
+          '<div class="dict-label">' + escapeHtml(item.name) + '</div>';
         tile.addEventListener("click", function(){ openCardModal(item.name, item.dirLabel); });
         grid.appendChild(tile);
       });
@@ -1227,18 +1227,17 @@
   function updateFilterGoEnabled(){
     var anyDir = filterState.dirs.up || filterState.dirs.down;
     var anySuit = Object.keys(filterState.suits).some(function(s){ return filterState.suits[s]; });
-    var disabled = !(anyDir && anySuit);
-    document.getElementById("btn-filter-go").disabled = disabled;
-    document.getElementById("btn-filter-wrong").disabled = disabled;
+    document.getElementById("btn-filter-go").disabled = !(anyDir && anySuit);
   }
   function setQty(n){
     filterState.count = Math.max(MIN_Q, Math.min(MAX_Q, n));
     document.getElementById("qty-value").textContent = filterState.count;
   }
   function goFilter(){
-    filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q };
+    filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false };
     document.querySelectorAll(".filter-dir-btn").forEach(function(btn){ btn.classList.add("is-on"); });
     document.querySelectorAll(".filter-suit-btn").forEach(function(btn){ btn.classList.remove("is-on"); });
+    document.getElementById("btn-filter-wrong").classList.remove("is-on");
     setQty(DEFAULT_Q);
     updateFilterGoEnabled();
     show("view-filter");
@@ -1266,12 +1265,11 @@
   document.getElementById("btn-filter-go").addEventListener("click", function(){
     var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
     var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
-    startGame({ dirs: dirs, suits: suits, count: filterState.count });
+    startGame({ dirs: dirs, suits: suits, count: filterState.count, wrongFocused: filterState.wrongFocused });
   });
   document.getElementById("btn-filter-wrong").addEventListener("click", function(){
-    var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
-    var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
-    startGame({ dirs: dirs, suits: suits, count: filterState.count, wrongFocused: true });
+    filterState.wrongFocused = !filterState.wrongFocused;
+    this.classList.toggle("is-on", filterState.wrongFocused);
   });
   document.getElementById("qty-minus5").addEventListener("click", function(){ setQty(filterState.count - 5); });
   document.getElementById("qty-minus1").addEventListener("click", function(){ setQty(filterState.count - 1); });
