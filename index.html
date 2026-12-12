@@ -242,9 +242,14 @@
   .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
   .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
-  .spread-draw-tooltip{ position:absolute; left:0; right:0; display:none; flex-direction:column; align-items:center; gap:4px; text-align:center; background:rgba(20,14,38,.98); border:1px solid var(--accent); border-radius:12px; padding:10px 14px; z-index:20; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.5); }
-  .spread-draw-tooltip.pos-above{ bottom:calc(100% + 8px); }
-  .spread-draw-tooltip.pos-below{ top:calc(100% + 8px); }
+  #spread-modal-name{ order:1; }
+  #spread-modal-desc{ order:2; }
+  #spread-diagram-wrap{ order:10; }
+  #spread-modal-positions{ order:20; }
+  .spread-modal-actions{ order:30; }
+  .spread-draw-tooltip{ order:3; display:none; flex-direction:column; align-items:center; gap:4px; text-align:center; background:rgba(20,14,38,.98); border:1px solid var(--accent); border-radius:12px; padding:10px 14px; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  .spread-draw-tooltip.pos-above{ order:3; }
+  .spread-draw-tooltip.pos-below{ order:15; }
   .spread-draw-tooltip.is-active{ display:flex; }
   .spread-draw-tooltip .spread-draw-pos{ font-size:11px; color:var(--text-dim); }
   .spread-draw-tooltip .spread-draw-name{ font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; font-family:var(--font-display); }
@@ -466,9 +471,9 @@
     <div class="modal-box spread-modal-box">
       <div class="card-name" id="spread-modal-name"></div>
       <div class="home-sub" id="spread-modal-desc" style="text-align:left; margin-top:-6px; line-height:1.45; font-size:13px;"></div>
+      <div class="spread-draw-tooltip" id="spread-draw-tooltip"></div>
       <div class="spread-diagram-wrap" id="spread-diagram-wrap">
         <div class="spread-diagram" id="spread-modal-diagram"></div>
-        <div class="spread-draw-tooltip" id="spread-draw-tooltip"></div>
       </div>
       <div class="spread-pos-list" id="spread-modal-positions"></div>
       <div class="spread-modal-actions">
