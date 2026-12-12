@@ -1161,7 +1161,7 @@
     var list = document.getElementById("dict-list");
     list.innerHTML = "";
     document.getElementById("dict-suit-row").style.display = dictState.tab === "keyword" ? "none" : "grid";
-    var pool = dictPool();
+    var pool = dictState.tab === "keyword" ? allPoolItems : dictPool();
     if(dictState.tab === "keyword"){
       var counts = {};
       pool.forEach(function(item){ item.tokens.forEach(function(t){ counts[t] = (counts[t]||0) + 1; }); });
