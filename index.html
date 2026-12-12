@@ -133,9 +133,9 @@
   .grid-tile.correct-flash{ border-color:var(--success); }
   .grid-tile.wrong-flash{ border-color:var(--danger); }
 
-  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; min-width:0; }
   .kw-tile img{ width:60px; border-radius:8px; }
-  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; }
+  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; overflow-wrap:break-word; word-break:keep-all; }
 
   .question-prompt{ font-size:13px; color:var(--text-dim); text-align:center; padding:0 6px; }
 
@@ -335,11 +335,11 @@
       <button type="button" class="btn toggle-btn dict-tab-btn" data-tab="down">역방향</button>
       <button type="button" class="btn toggle-btn dict-tab-btn" data-tab="keyword">키워드</button>
     </div>
-    <div class="dict-suit-row">
-      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="major" title="메이저 아르카나">🌟</button>
-      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="wands" title="완드">🔥</button>
+    <div class="dict-suit-row" id="dict-suit-row">
+      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="major" title="메이저 아르카나">✳️</button>
+      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="wands" title="완드">🪄</button>
       <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="cups" title="컵">🍷</button>
-      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="swords" title="소드">⚔️</button>
+      <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="swords" title="소드">🗡️</button>
       <button type="button" class="btn toggle-btn dict-suit-btn" data-suit="pentacles" title="펜타클">🪙</button>
     </div>
     <div id="dict-list"></div>
@@ -377,6 +377,7 @@
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus1">+1</button>
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus5">+5</button>
       </div>
+      <button type="button" class="btn btn-ghost" id="btn-filter-wrong" style="margin-top:8px;" disabled>오답 위주로</button>
     </div>
     <button class="btn btn-primary" id="btn-filter-go" style="margin-top:auto;" disabled>시작</button>
   </section>
@@ -645,16 +646,29 @@
              correctKeys: correctItems.map(keyOf), attemptsLeft:3, selected:[], resolved:false };
   }
 
+  function wrongFocusedOrder(pool){
+    var stats = loadCardStats();
+    var withMiss = pool.filter(function(item){
+      var s = stats[keyOf(item)];
+      return s && s.missed > 0;
+    });
+    withMiss.sort(function(a, b){ return stats[keyOf(b)].missed - stats[keyOf(a)].missed; });
+    var missKeys = {};
+    withMiss.forEach(function(item){ missKeys[keyOf(item)] = true; });
+    var rest = shuffle(pool.filter(function(item){ return !missKeys[keyOf(item)]; }));
+    return withMiss.concat(rest);
+  }
+
   function buildQuestions(){
     var activePool = getActivePool();
     var overlapQ = TOTAL_Q >= 3 ? buildOverlapQuestion(activePool) : null;
     var reserved = overlapQ ? 2 : 1; // overlap + guess, or just guess
     var randCount = Math.max(0, TOTAL_Q - reserved);
 
-    var shuffledPool = shuffle(activePool);
-    var chosenItems = shuffledPool.slice(0, randCount + 1); // last one is for the guess question
+    var orderedPool = (currentFilter && currentFilter.wrongFocused) ? wrongFocusedOrder(activePool) : shuffle(activePool);
+    var chosenItems = orderedPool.slice(0, randCount + 1); // last one is for the guess question
     var randItems = chosenItems.slice(0, randCount);
-    var guessItem = chosenItems[randCount] || shuffledPool[0];
+    var guessItem = chosenItems[randCount] || orderedPool[0];
 
     var nSingle = Math.ceil(randCount/2), nMulti = randCount - nSingle;
     var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
@@ -1146,6 +1160,7 @@
   function renderDict(){
     var list = document.getElementById("dict-list");
     list.innerHTML = "";
+    document.getElementById("dict-suit-row").style.display = dictState.tab === "keyword" ? "none" : "grid";
     var pool = dictPool();
     if(dictState.tab === "keyword"){
       var counts = {};
@@ -1209,7 +1224,9 @@
   function updateFilterGoEnabled(){
     var anyDir = filterState.dirs.up || filterState.dirs.down;
     var anySuit = Object.keys(filterState.suits).some(function(s){ return filterState.suits[s]; });
-    document.getElementById("btn-filter-go").disabled = !(anyDir && anySuit);
+    var disabled = !(anyDir && anySuit);
+    document.getElementById("btn-filter-go").disabled = disabled;
+    document.getElementById("btn-filter-wrong").disabled = disabled;
   }
   function setQty(n){
     filterState.count = Math.max(MIN_Q, Math.min(MAX_Q, n));
@@ -1247,6 +1264,11 @@
     var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
     var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
     startGame({ dirs: dirs, suits: suits, count: filterState.count });
+  });
+  document.getElementById("btn-filter-wrong").addEventListener("click", function(){
+    var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
+    var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
+    startGame({ dirs: dirs, suits: suits, count: filterState.count, wrongFocused: true });
   });
   document.getElementById("qty-minus5").addEventListener("click", function(){ setQty(filterState.count - 5); });
   document.getElementById("qty-minus1").addEventListener("click", function(){ setQty(filterState.count - 1); });
