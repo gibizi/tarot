@@ -133,9 +133,10 @@
   .grid-tile.correct-flash{ border-color:var(--success); }
   .grid-tile.wrong-flash{ border-color:var(--danger); }
 
-  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; min-width:0; }
-  .kw-tile img{ width:60px; border-radius:8px; }
-  .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; overflow-wrap:break-word; word-break:keep-all; }
+  .kw-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; width:68px; min-width:0; }
+  .kw-tile img{ width:54px; border-radius:8px; }
+  .kw-tile .kw-label{ font-size:10.5px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; overflow-wrap:break-word; word-break:keep-all; }
+  #keyword-modal-grid{ grid-template-columns:repeat(4, 1fr); }
 
   .question-prompt{ font-size:13px; color:var(--text-dim); text-align:center; padding:0 6px; }
 
@@ -969,7 +970,7 @@
         '<div class="kw-label">' + escapeHtml(item.name) + ' ' + escapeHtml(item.dirLabel) + '</div>';
       grid.appendChild(tile);
     });
-    document.getElementById("keyword-modal-title").innerHTML = '<b>"' + escapeHtml(keyword) + '"</b> 키워드를 포함하는 카드';
+    document.getElementById("keyword-modal-title").innerHTML = '<b>"' + escapeHtml(keyword) + '"</b><br>키워드를 포함하는 카드';
     document.getElementById("keyword-modal-overlay").classList.add("is-active");
   }
 
