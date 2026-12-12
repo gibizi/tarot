@@ -221,7 +221,11 @@
   .spread-list-btn .spread-list-sub{ font-size:12.5px; color:var(--text-dim); margin-top:3px; }
   .spread-list-btn .spread-list-count{ font-size:13px; color:var(--accent); white-space:nowrap; font-weight:700; }
 
-  .spread-modal-box{ gap:10px; padding:20px 18px; }
+  .spread-modal-box{ gap:10px; padding:20px 18px; max-width:400px; max-height:88vh; overflow-y:auto; }
+  .spread-modal-box.is-drawn{ max-width:640px; max-height:94vh; }
+  .spread-modal-box.is-drawn #spread-modal-desc,
+  .spread-modal-box.is-drawn #spread-modal-positions{ display:none; }
+  .modal-overlay.spread-wide{ padding:10px; }
   .spread-diagram{ position:relative; width:100%; aspect-ratio:4 / 3; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:14px; }
   .spread-pin{ position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:7px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.35); }
   .spread-pin.is-cross{ background:var(--surface); color:var(--accent); border:2px solid var(--accent); transform:rotate(90deg); }
@@ -233,9 +237,10 @@
   .spread-modal-actions{ display:flex; gap:8px; }
   .spread-modal-actions .btn{ flex:1; }
   .spread-diagram-wrap{ position:relative; }
-  .spread-draw-pin{ position:absolute; width:40px; margin:-30px 0 0 -20px; cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .spread-draw-pin{ position:absolute; cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   .spread-draw-pin img{ width:100%; display:block; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,.45); border:2px solid var(--surface); pointer-events:none; }
-  .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:17px; height:17px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
+  .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
   .spread-draw-tooltip{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:5px; text-align:center; background:rgba(10,8,22,.94); border:1px solid var(--accent); border-radius:14px; padding:14px; z-index:5; pointer-events:none; }
   .spread-draw-tooltip.is-active{ display:flex; }
@@ -456,7 +461,7 @@
 
   <!-- ===================== SPREAD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="spread-modal-overlay">
-    <div class="modal-box spread-modal-box" style="max-width:400px; max-height:88vh; overflow-y:auto;">
+    <div class="modal-box spread-modal-box">
       <div class="card-name" id="spread-modal-name"></div>
       <div class="home-sub" id="spread-modal-desc" style="text-align:left; margin-top:-6px; line-height:1.45; font-size:13px;"></div>
       <div class="spread-diagram-wrap" id="spread-diagram-wrap">
@@ -1490,10 +1495,23 @@
     if(pinEl) pinEl.classList.remove("is-pressed");
     document.getElementById("spread-draw-tooltip").classList.remove("is-active");
   }
+  function drawnRatioFor(sp){
+    if(sp.id === "celtic") return "3/4";
+    var map = { "3.2/1":"1.6/1", "2.2/1":"1.3/1", "2/1":"1.3/1" };
+    return map[sp.ratio] || sp.ratio || "4/3";
+  }
+  function pinWidthFor(count){
+    if(count <= 1) return 110;
+    if(count <= 3) return 84;
+    if(count <= 4) return 72;
+    if(count <= 7) return 58;
+    return 50;
+  }
   function renderSpreadDiagram(sp, drawn){
     var diagram = document.getElementById("spread-modal-diagram");
     diagram.innerHTML = "";
-    diagram.style.aspectRatio = sp.ratio || "4/3";
+    diagram.style.aspectRatio = drawn ? drawnRatioFor(sp) : (sp.ratio || "4/3");
+    var pinW = pinWidthFor(sp.count);
     sp.positions.forEach(function(p, idx){
       if(drawn){
         var d = drawn[idx];
@@ -1501,7 +1519,10 @@
         pin.className = "spread-draw-pin";
         pin.style.left = p.x + "%";
         pin.style.top = p.y + "%";
-        pin.innerHTML = '<span class="pin-badge">' + p.n + '</span><img src="' + d.img + '" alt="">';
+        pin.style.width = pinW + "px";
+        pin.style.margin = (-pinW * 0.75) + "px 0 0 " + (-pinW / 2) + "px";
+        pin.innerHTML = '<span class="pin-badge">' + p.n + '</span><img src="' + d.img + '" alt="">' +
+          '<span class="pin-caption">' + escapeHtml(p.label) + '</span>';
         pin.addEventListener("pointerdown", function(ev){ ev.preventDefault(); showSpreadTooltip(pin, p, d); });
         pin.addEventListener("pointerup", function(){ hideSpreadTooltip(pin); });
         pin.addEventListener("pointerleave", function(){ hideSpreadTooltip(pin); });
@@ -1522,6 +1543,8 @@
     document.getElementById("spread-modal-name").textContent = sp.name + " (" + sp.count + "장)";
     document.getElementById("spread-modal-desc").textContent = sp.desc;
     hideSpreadTooltip(null);
+    document.querySelector(".spread-modal-box").classList.remove("is-drawn");
+    document.getElementById("spread-modal-overlay").classList.remove("spread-wide");
     renderSpreadDiagram(sp, null);
     renderSpreadPositions(sp);
     document.getElementById("spread-draw-btn").textContent = "카드 뽑기";
@@ -1726,6 +1749,8 @@
   document.getElementById("spread-draw-btn").addEventListener("click", function(){
     if(!currentSpreadData) return;
     hideSpreadTooltip(null);
+    document.querySelector(".spread-modal-box").classList.add("is-drawn");
+    document.getElementById("spread-modal-overlay").classList.add("spread-wide");
     var drawn = drawSpreadCards(currentSpreadData.count);
     renderSpreadDiagram(currentSpreadData, drawn);
     this.textContent = "다시 뽑기";
