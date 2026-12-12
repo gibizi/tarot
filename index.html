@@ -1212,11 +1212,13 @@
     }
   }
   function goDict(){
-    dictState = { tab:"up", suits:{} };
+    dictState = { tab:"up", suits:{ major:true } };
     document.querySelectorAll(".dict-tab-btn").forEach(function(btn){
       btn.classList.toggle("is-on", btn.getAttribute("data-tab") === "up");
     });
-    document.querySelectorAll(".dict-suit-btn").forEach(function(btn){ btn.classList.remove("is-on"); });
+    document.querySelectorAll(".dict-suit-btn").forEach(function(btn){
+      btn.classList.toggle("is-on", btn.getAttribute("data-suit") === "major");
+    });
     renderDict();
     show("view-dict");
   }
@@ -1297,8 +1299,11 @@
   document.querySelectorAll(".dict-suit-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
       var suit = btn.getAttribute("data-suit");
-      dictState.suits[suit] = !dictState.suits[suit];
-      btn.classList.toggle("is-on", dictState.suits[suit]);
+      dictState.suits = {};
+      dictState.suits[suit] = true;
+      document.querySelectorAll(".dict-suit-btn").forEach(function(b){
+        b.classList.toggle("is-on", b.getAttribute("data-suit") === suit);
+      });
       renderDict();
     });
   });
