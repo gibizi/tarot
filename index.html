@@ -1204,6 +1204,7 @@
         clearBtn.textContent = "✕";
         clearBtn.addEventListener("click", function(){
           dictState.keywordInitial = null;
+          dictState.showInitialFilter = false;
           renderDict();
         });
         filterBar.appendChild(clearBtn);
