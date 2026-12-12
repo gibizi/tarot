@@ -1374,7 +1374,7 @@
       category: "전통적으로 많이 쓰는 스프레드",
       name: "관계 스프레드",
       count: 6,
-      ratio: "4/3",
+      ratio: "16/9",
       preview: "연애·인간관계를 좀 더 다각도로 자세히 보고 싶을 때",
       desc: "연애·인간관계를 살펴볼 때 쓰는 스프레드. 나와 상대의 마음, 관계의 현재와 미래를 함께 볼 수 있어요.",
       positions: [
@@ -1391,7 +1391,7 @@
       category: "전통적으로 많이 쓰는 스프레드",
       name: "호스슈 스프레드",
       count: 7,
-      ratio: "4/3",
+      ratio: "16/9",
       preview: "말굽 모양으로 7장을 배치해 상황을 폭넓게 보고 싶을 때",
       desc: "말굽(U자) 모양으로 7장을 배치해 상황을 입체적으로 살펴보는 스프레드. 과거부터 결과, 주변 영향까지 폭넓게 볼 수 있어요.",
       positions: [
@@ -1409,7 +1409,7 @@
       category: "전통적으로 많이 쓰는 스프레드",
       name: "켈틱 크로스",
       count: 10,
-      ratio: "4/3",
+      ratio: "16/9",
       preview: "한 상황을 아주 깊이, 여러 각도에서 보고 싶을 때 (전통 방식 — 아직 안 해본 유형)",
       desc: "웨이트 원전에 실린 전통 스프레드. 우리 방식과 달리 포지션이 10개로 고정돼 있고, 시그니피케이터(상황·사람을 상징하는 카드)를 따로 골라야 해요.",
       positions: [
@@ -1515,14 +1515,8 @@
     tip.style.top = "-9999px";
     tip.classList.add("is-active");
     var tipH = tip.offsetHeight;
-    var top;
-    if(p.y < 50){
-      top = rect.bottom + 8;
-      if(top + tipH > window.innerHeight - 8) top = window.innerHeight - 8 - tipH;
-    } else {
-      top = rect.top - 8 - tipH;
-      if(top < 8) top = 8;
-    }
+    var top = rect.top - 8 - tipH;
+    if(top < 8) top = 8;
     tip.style.top = top + "px";
   }
   function hideSpreadTooltip(pinEl){
