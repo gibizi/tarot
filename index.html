@@ -239,7 +239,7 @@
   .spread-diagram-wrap{ position:relative; }
   .spread-draw-pin{ position:absolute; cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   .spread-draw-pin img{ width:100%; display:block; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,.45); border:2px solid var(--surface); pointer-events:none; }
-  .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
+  .spread-draw-pin .pin-badge{ position:absolute; top:-4px; left:-4px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
   .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
   .spread-draw-pin.is-cross{ z-index:3; }
@@ -1395,13 +1395,13 @@
       preview: "말굽 모양으로 7장을 배치해 상황을 폭넓게 보고 싶을 때",
       desc: "말굽(U자) 모양으로 7장을 배치해 상황을 입체적으로 살펴보는 스프레드. 과거부터 결과, 주변 영향까지 폭넓게 볼 수 있어요.",
       positions: [
-        { n:1, label:"과거", x:8, y:65, desc:"질문과 관련된 과거" },
-        { n:2, label:"현재", x:23, y:32, desc:"현재 상황" },
-        { n:3, label:"가까운 미래", x:40, y:10, desc:"곧 다가올 일" },
-        { n:4, label:"핵심 조언", x:60, y:10, desc:"취해야 할 태도와 행동" },
-        { n:5, label:"주변 환경", x:77, y:32, desc:"주변 사람·환경의 영향" },
-        { n:6, label:"장애물 / 희망", x:92, y:65, desc:"극복해야 할 것 또는 기대" },
-        { n:7, label:"결과", x:50, y:90, desc:"최종 결과" }
+        { n:1, label:"과거", x:8, y:70, desc:"질문과 관련된 과거" },
+        { n:2, label:"현재", x:23, y:42, desc:"현재 상황" },
+        { n:3, label:"가까운 미래", x:40, y:14, desc:"곧 다가올 일" },
+        { n:4, label:"핵심 조언", x:60, y:14, desc:"취해야 할 태도와 행동" },
+        { n:5, label:"주변 환경", x:77, y:42, desc:"주변 사람·환경의 영향" },
+        { n:6, label:"장애물 / 희망", x:92, y:70, desc:"극복해야 할 것 또는 기대" },
+        { n:7, label:"결과", x:50, y:92, desc:"최종 결과" }
       ]
     },
     {
@@ -1538,11 +1538,11 @@
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
     var basePct = basePctFor(sp.count);
-    var maxPctByX = 2 * Math.max(1, Math.min(minX, 100 - maxX));
+    var maxPctByX = 2 * Math.max(1, Math.min(minX, 100 - maxX)) * 0.7;
     var pct = Math.min(basePct, maxPctByX);
     var need1 = CARD_HALF_ASPECT * pct / Math.max(1, minY);
     var need2 = CARD_HALF_ASPECT * pct / Math.max(1, 100 - maxY);
-    var hOverW = Math.max(need1, need2) * 1.1;
+    var hOverW = Math.max(need1, need2) * 1.3;
     hOverW = Math.max(0.55, Math.min(hOverW, 1.95));
     var ratioStr = "100/" + Math.round(hOverW * 100);
     return { pct: pct, ratioStr: ratioStr };
