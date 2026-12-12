@@ -221,14 +221,15 @@
   .spread-list-btn .spread-list-sub{ font-size:12.5px; color:var(--text-dim); margin-top:3px; }
   .spread-list-btn .spread-list-count{ font-size:13px; color:var(--accent); white-space:nowrap; font-weight:700; }
 
+  .spread-modal-box{ gap:10px; padding:20px 18px; }
   .spread-diagram{ position:relative; width:100%; aspect-ratio:4 / 3; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:14px; }
-  .spread-pin{ position:absolute; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:8px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  .spread-pin{ position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:7px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.35); }
   .spread-pin.is-cross{ background:var(--surface); color:var(--accent); border:2px solid var(--accent); transform:rotate(90deg); }
-  .spread-pos-list{ display:flex; flex-direction:column; gap:8px; text-align:left; }
-  .spread-pos-row{ display:flex; gap:10px; align-items:flex-start; }
-  .spread-pos-num{ flex:0 0 auto; width:22px; height:22px; border-radius:7px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; margin-top:1px; }
-  .spread-pos-text b{ font-family:var(--font-display); font-size:14.5px; }
-  .spread-pos-text div{ font-size:12.5px; color:var(--text-dim); margin-top:2px; line-height:1.4; }
+  .spread-pos-list{ display:flex; flex-direction:column; gap:5px; text-align:left; }
+  .spread-pos-row{ display:flex; gap:8px; align-items:flex-start; }
+  .spread-pos-num{ flex:0 0 auto; width:20px; height:20px; border-radius:6px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:11px; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .spread-pos-text b{ font-family:var(--font-display); font-size:13.5px; }
+  .spread-pos-text div{ font-size:12px; color:var(--text-dim); margin-top:1px; line-height:1.3; }
 
   /* ---------- dictionary ---------- */
   .dict-tabs{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
@@ -443,9 +444,9 @@
 
   <!-- ===================== SPREAD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="spread-modal-overlay">
-    <div class="modal-box" style="max-width:400px; max-height:86vh; overflow-y:auto;">
+    <div class="modal-box spread-modal-box" style="max-width:400px; max-height:88vh; overflow-y:auto;">
       <div class="card-name" id="spread-modal-name"></div>
-      <div class="home-sub" id="spread-modal-desc" style="text-align:left; margin-top:-6px;"></div>
+      <div class="home-sub" id="spread-modal-desc" style="text-align:left; margin-top:-6px; line-height:1.45; font-size:13px;"></div>
       <div class="spread-diagram" id="spread-modal-diagram"></div>
       <div class="spread-pos-list" id="spread-modal-positions"></div>
       <button class="btn btn-primary" id="spread-modal-close">닫기</button>
@@ -1193,86 +1194,156 @@
   function goCards(){ renderCards(); show("view-cards"); }
 
   // ---------- spreads ----------
+  // 타로 스터디 프로젝트의 md/스프레드_종류.md 기준 — 질문 유형별 커스텀 설계 5종 + 전통 방식(켈틱 크로스)
+  var SPREAD_ROW3 = [
+    { x:18, y:50 }, { x:50, y:50 }, { x:82, y:50 }
+  ];
+  var SPREAD_ROW4 = [
+    { x:12, y:50 }, { x:38, y:50 }, { x:62, y:50 }, { x:88, y:50 }
+  ];
+  function row(labels, descs){
+    var coords = labels.length === 4 ? SPREAD_ROW4 : SPREAD_ROW3;
+    return labels.map(function(label, i){
+      return { n:i+1, label:label, x:coords[i].x, y:coords[i].y, desc:descs[i] };
+    });
+  }
   var SPREADS = [
     {
-      id: "one",
-      name: "원 카드 스프레드",
-      count: 1,
-      desc: "가장 간단한 스프레드. 질문 하나를 떠올리고 카드 한 장을 뽑아 바로 답을 읽습니다. 오늘의 조언이나 빠른 판단이 필요할 때 좋아요.",
-      positions: [
-        { n:1, label:"답 / 조언", x:50, y:50, desc:"질문에 대한 핵심 메시지" }
-      ]
-    },
-    {
-      id: "three",
-      name: "쓰리 카드 스프레드",
+      id: "pred-situation",
+      category: "예측형 — \"어떻게 될까요\"",
+      name: "상황축",
       count: 3,
-      desc: "세 장으로 흐름을 읽는 스프레드. 보통 과거-현재-미래로 보지만, 상황-행동-결과처럼 다르게 응용할 수도 있어요.",
-      positions: [
-        { n:1, label:"과거", x:18, y:50, desc:"지금에 영향을 준 과거 상황" },
-        { n:2, label:"현재", x:50, y:50, desc:"현재 상태" },
-        { n:3, label:"미래", x:82, y:50, desc:"앞으로의 흐름" }
-      ]
+      ratio: "3.2/1",
+      preview: "관계나 시간 흐름이 아니라 상황 자체가 궁금할 때 (예: 이 일이 어떻게 될까요?)",
+      desc: "예측형 스프레드 중 상황 자체의 흐름을 보는 축. 관계나 시간보다 \"상황이 어떻게 될지\"가 궁금할 때 씁니다.",
+      positions: row(["현재","장애물·위험요인","결과"], ["지금 상황", "가로막거나 영향을 주는 요소", "앞으로의 결과"])
     },
     {
-      id: "relationship",
-      name: "관계 스프레드",
-      count: 6,
-      desc: "연애·인간관계를 살펴볼 때 쓰는 스프레드. 나와 상대의 마음, 관계의 현재와 미래를 함께 볼 수 있어요.",
-      positions: [
-        { n:1, label:"나의 마음", x:20, y:28, desc:"내가 느끼는 감정" },
-        { n:2, label:"상대의 마음", x:80, y:28, desc:"상대가 느끼는 감정" },
-        { n:3, label:"관계의 현재", x:50, y:12, desc:"지금 관계의 상태" },
-        { n:4, label:"장애물", x:20, y:72, desc:"관계를 가로막는 요소" },
-        { n:5, label:"극복 방법", x:80, y:72, desc:"장애물을 넘는 방법/조언" },
-        { n:6, label:"결과", x:50, y:90, desc:"관계가 향하는 방향" }
-      ]
+      id: "pred-relation",
+      category: "예측형 — \"어떻게 될까요\"",
+      name: "관계축",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "상대방이 있는 질문일 때 (예: 그 사람과 잘 될까요?)",
+      desc: "상대방이 있어서 나 혼자만의 마음으로는 설명이 안 되는 질문에 쓰는 축입니다.",
+      positions: row(["내 마음","상대 마음","결과"], ["내가 느끼는 감정·입장", "상대가 느끼는 감정·입장", "관계가 향하는 결과"])
     },
     {
-      id: "horseshoe",
-      name: "호스슈 스프레드",
-      count: 7,
-      desc: "말굽(U자) 모양으로 7장을 배치해 상황을 입체적으로 살펴보는 스프레드. 과거부터 결과, 주변 영향까지 폭넓게 볼 수 있어요.",
+      id: "pred-time-past",
+      category: "예측형 — \"어떻게 될까요\"",
+      name: "시간축 (과거형)",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "과거가 지금에 영향을 줬는지가 질문에 들어있을 때 (예: 예전 일 때문에 지금 이런 걸까요?)",
+      desc: "질문 자체에 \"과거에 뭐가 영향을 줬는지\"가 들어있을 때 쓰는 시간축입니다.",
+      positions: row(["과거","현재","미래"], ["지금에 영향을 준 과거 상황", "현재 상태", "앞으로의 흐름"])
+    },
+    {
+      id: "pred-time-future",
+      category: "예측형 — \"어떻게 될까요\"",
+      name: "시간축 (순수 미래형)",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "과거는 안 궁금하고 앞으로의 흐름만 궁금할 때 (예: 이번 분기 흐름이 어떨까요?)",
+      desc: "과거를 묻지 않고 앞으로의 흐름만 순서대로 보고 싶을 때 쓰는 시간축입니다.",
+      positions: row(["이번달","다음달","다다음달"], ["가장 가까운 흐름", "그 다음 흐름", "조금 더 뒤의 흐름"])
+    },
+    {
+      id: "advice-3",
+      category: "조언형 — \"어떻게 해야 할까요\"",
+      name: "조언형 3장",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "방법만 궁금하고 결과(합격 여부 등)는 안 궁금할 때",
+      desc: "조언 포지션이 반드시 들어가는 스프레드. 결과까지는 안 궁금하고 \"어떻게 해야 하는지\"만 볼 때 씁니다.",
+      positions: row(["상황","장애물","조언"], ["지금 상황", "가로막는 요소", "취해야 할 행동"])
+    },
+    {
+      id: "advice-4",
+      category: "조언형 — \"어떻게 해야 할까요\"",
+      name: "조언형 4장",
+      count: 4,
+      ratio: "3.2/1",
+      preview: "조언이 맞는 조언인지 결과로도 확인하고 싶을 때",
+      desc: "조언형 3장에 결과 포지션을 더한 버전. 그 조언을 따랐을 때의 결과까지 함께 봅니다.",
+      positions: row(["상황","장애물","조언","결과"], ["지금 상황", "가로막는 요소", "취해야 할 행동", "조언을 따랐을 때의 결과"])
+    },
+    {
+      id: "reflect",
+      category: "성찰형 — \"어떤 마음가짐으로\"",
+      name: "성찰형",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "결과·조언보다 지금의 태도를 점검하고 싶을 때",
+      desc: "결과나 조언이 아니라 지금 내가 가져야 할 마음가짐 자체를 점검하는 질문에 씁니다.",
+      positions: row(["놓을 것","지킬 것","다가올 것"], ["내려놓아야 할 것", "계속 지켜야 할 것", "앞으로 다가올 흐름"])
+    },
+    {
+      id: "emotion",
+      category: "감정처리형 — \"왜 이런지, 뭐가 필요한지\"",
+      name: "감정처리형",
+      count: 3,
+      ratio: "3.2/1",
+      preview: "미래를 묻는 게 아니라 지금 상태를 들여다보고 싶을 때 (결과 포지션 불필요)",
+      desc: "미래 예측이 목적이 아니라 지금 내 상태를 들여다보는 질문이라 결과 포지션이 필요 없습니다.",
+      positions: row(["지금 감정","뿌리","필요한 것"], ["지금 느끼는 감정", "그 감정의 원인", "지금 필요한 것"])
+    },
+    {
+      id: "compare",
+      category: "비교형 — 두 선택지 중 고르기",
+      name: "비교형",
+      count: 3,
+      ratio: "2/1",
+      preview: "A를 할지 B를 할지 고민될 때 (시간순이 아니라 선택지별로 나란히 비교)",
+      desc: "시간순으로 보면 미래를 단정하게 돼서 비교형의 목적(선택지 각각의 기운을 나란히 보는 것)과 안 맞아요. 그래서 A·B를 같은 시점에 나란히 둡니다. 조언 카드는 필요할 때만 더합니다.",
       positions: [
-        { n:1, label:"과거", x:8, y:65, desc:"질문과 관련된 과거" },
-        { n:2, label:"현재", x:23, y:32, desc:"현재 상황" },
-        { n:3, label:"가까운 미래", x:40, y:10, desc:"곧 다가올 일" },
-        { n:4, label:"핵심 조언", x:60, y:10, desc:"취해야 할 태도와 행동" },
-        { n:5, label:"주변 환경", x:77, y:32, desc:"주변 사람·환경의 영향" },
-        { n:6, label:"장애물 / 희망", x:92, y:65, desc:"극복해야 할 것 또는 기대" },
-        { n:7, label:"결과", x:50, y:90, desc:"최종 결과" }
+        { n:1, label:"A의 기운", x:25, y:32, desc:"A를 선택했을 때의 기운" },
+        { n:2, label:"B의 기운", x:75, y:32, desc:"B를 선택했을 때의 기운" },
+        { n:3, label:"조언 (선택)", x:50, y:78, desc:"필요하면 추가하는 조언 카드" }
       ]
     },
     {
       id: "celtic",
+      category: "전통 방식",
       name: "켈틱 크로스",
       count: 10,
-      desc: "가장 널리 쓰이는 정통 스프레드. 한 상황을 열 가지 측면에서 깊이 있게 분석할 때 사용해요. 카드 수가 많은 만큼 어느 정도 숙련이 필요해요.",
+      ratio: "4/3",
+      preview: "한 상황을 아주 깊이, 여러 각도에서 보고 싶을 때 (전통 방식 — 아직 안 해본 유형)",
+      desc: "웨이트 원전에 실린 전통 스프레드. 우리 방식과 달리 포지션이 10개로 고정돼 있고, 시그니피케이터(상황·사람을 상징하는 카드)를 따로 골라야 해요.",
       positions: [
-        { n:1, label:"현재 상황", x:33, y:55, desc:"질문의 중심이 되는 상황" },
-        { n:2, label:"장애물 / 도전", x:41, y:60, desc:"1번 위에 가로로 겹쳐 놓는 카드. 상황에 영향을 주는 요소", cross:true },
-        { n:3, label:"기반 / 원인", x:33, y:85, desc:"상황의 바탕이 된 근본 원인" },
-        { n:4, label:"과거", x:11, y:55, desc:"최근 지나온 과거" },
-        { n:5, label:"목표 / 의식", x:33, y:25, desc:"바라는 목표나 의식적인 생각" },
-        { n:6, label:"가까운 미래", x:55, y:55, desc:"곧 다가올 흐름" },
-        { n:7, label:"나 자신", x:85, y:88, desc:"스스로의 태도" },
-        { n:8, label:"주변 환경", x:85, y:64, desc:"주변 사람과 환경의 영향" },
-        { n:9, label:"희망과 두려움", x:85, y:40, desc:"마음 속 기대와 불안" },
-        { n:10, label:"최종 결과", x:85, y:16, desc:"모든 것을 종합한 결과" }
+        { n:1, label:"그를 덮는 것", x:33, y:55, desc:"지금의 전반적 영향" },
+        { n:2, label:"그를 가로지르는 것", x:41, y:60, desc:"1번 위에 가로로 놓는 카드. 장애물", cross:true },
+        { n:3, label:"그의 아래 있는 것", x:33, y:85, desc:"기반, 이미 현실이 된 토대" },
+        { n:4, label:"그의 뒤에 있는 것", x:11, y:55, desc:"지나가고 있는 과거의 영향" },
+        { n:5, label:"그를 왕관처럼 덮는 것", x:33, y:25, desc:"목표·이상, 아직 실현 안 된 최선" },
+        { n:6, label:"그의 앞에 있는 것", x:55, y:55, desc:"다가오는 가까운 미래" },
+        { n:7, label:"그 자신", x:85, y:88, desc:"손님 본인의 처지·태도" },
+        { n:8, label:"그의 집", x:85, y:64, desc:"주변 환경, 가족·주변인의 영향" },
+        { n:9, label:"희망 또는 두려움", x:85, y:40, desc:"마음 속 기대와 불안" },
+        { n:10, label:"결국 올 것", x:85, y:16, desc:"최종 결과" }
       ]
     }
   ];
   function renderSpreadList(){
     var wrap = document.getElementById("spread-list");
     wrap.innerHTML = "";
+    var lastCategory = null;
     SPREADS.forEach(function(sp){
+      if(sp.category !== lastCategory){
+        var title = document.createElement("div");
+        title.className = "dict-section-title";
+        title.style.marginTop = lastCategory ? "6px" : "0";
+        title.textContent = sp.category;
+        wrap.appendChild(title);
+        lastCategory = sp.category;
+      }
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "spread-list-btn";
       btn.innerHTML =
         '<div>' +
           '<div class="spread-list-name">' + escapeHtml(sp.name) + '</div>' +
-          '<div class="spread-list-sub">' + escapeHtml(sp.desc) + '</div>' +
+          '<div class="spread-list-sub">' + escapeHtml(sp.preview) + '</div>' +
         '</div>' +
         '<div class="spread-list-count">' + sp.count + '장</div>';
       btn.addEventListener("click", function(){ openSpreadModal(sp); });
@@ -1284,6 +1355,7 @@
     document.getElementById("spread-modal-desc").textContent = sp.desc;
     var diagram = document.getElementById("spread-modal-diagram");
     diagram.innerHTML = "";
+    diagram.style.aspectRatio = sp.ratio || "4/3";
     sp.positions.forEach(function(p){
       var pin = document.createElement("div");
       pin.className = "spread-pin" + (p.cross ? " is-cross" : "");
