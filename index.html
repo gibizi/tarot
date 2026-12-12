@@ -216,6 +216,20 @@
   .section-sep{ height:1px; background:var(--border); margin:2px 0; }
   .sections-scroll{ display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
 
+  .spread-list-btn{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; cursor:pointer; color:var(--text); }
+  .spread-list-btn .spread-list-name{ font-family:var(--font-display); font-size:16px; }
+  .spread-list-btn .spread-list-sub{ font-size:12.5px; color:var(--text-dim); margin-top:3px; }
+  .spread-list-btn .spread-list-count{ font-size:13px; color:var(--accent); white-space:nowrap; font-weight:700; }
+
+  .spread-diagram{ position:relative; width:100%; aspect-ratio:4 / 3; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:14px; }
+  .spread-pin{ position:absolute; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:8px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  .spread-pin.is-cross{ background:var(--surface); color:var(--accent); border:2px solid var(--accent); transform:rotate(90deg); }
+  .spread-pos-list{ display:flex; flex-direction:column; gap:8px; text-align:left; }
+  .spread-pos-row{ display:flex; gap:10px; align-items:flex-start; }
+  .spread-pos-num{ flex:0 0 auto; width:22px; height:22px; border-radius:7px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .spread-pos-text b{ font-family:var(--font-display); font-size:14.5px; }
+  .spread-pos-text div{ font-size:12.5px; color:var(--text-dim); margin-top:2px; line-height:1.4; }
+
   /* ---------- dictionary ---------- */
   .dict-tabs{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
   .dict-tabs .btn{ padding:9px 4px; font-size:13px; }
@@ -256,6 +270,7 @@
         <button class="btn btn-ghost" id="btn-go-dict-home">사전</button>
         <button class="btn btn-ghost" id="btn-go-record-home">오답 기록</button>
         <button class="btn btn-ghost" id="btn-go-cards-home">카드 관리</button>
+        <button class="btn btn-ghost" id="btn-go-spread-home" style="grid-column:1 / -1;">스프레드</button>
       </div>
     </div>
   </section>
@@ -350,6 +365,16 @@
     <div id="dict-list"></div>
   </section>
 
+  <!-- ===================== SPREAD ===================== -->
+  <section class="view" id="view-spread">
+    <div class="record-head">
+      <h2>스프레드</h2>
+      <button class="btn btn-ghost btn-small" id="btn-spread-home">홈</button>
+    </div>
+    <p class="home-sub">상황에 맞는 스프레드를 골라보세요. 눌러보면 카드 배치와 각 자리의 의미를 볼 수 있어요.</p>
+    <div class="sections-scroll" id="spread-list"></div>
+  </section>
+
   <!-- ===================== FILTER / SELECT ===================== -->
   <section class="view" id="view-filter">
     <div class="record-head">
@@ -413,6 +438,17 @@
       <div class="answer" id="keyword-modal-title"></div>
       <div class="options-grid" id="keyword-modal-grid" style="max-height:52vh; overflow-y:auto; overflow-x:hidden;"></div>
       <button class="btn btn-primary" id="keyword-modal-close">닫기</button>
+    </div>
+  </div>
+
+  <!-- ===================== SPREAD DETAIL MODAL ===================== -->
+  <div class="modal-overlay" id="spread-modal-overlay">
+    <div class="modal-box" style="max-width:400px; max-height:86vh; overflow-y:auto;">
+      <div class="card-name" id="spread-modal-name"></div>
+      <div class="home-sub" id="spread-modal-desc" style="text-align:left; margin-top:-6px;"></div>
+      <div class="spread-diagram" id="spread-modal-diagram"></div>
+      <div class="spread-pos-list" id="spread-modal-positions"></div>
+      <button class="btn btn-primary" id="spread-modal-close">닫기</button>
     </div>
   </div>
 
@@ -1156,6 +1192,120 @@
   function goRecord(){ renderRecord(); show("view-record"); }
   function goCards(){ renderCards(); show("view-cards"); }
 
+  // ---------- spreads ----------
+  var SPREADS = [
+    {
+      id: "one",
+      name: "원 카드 스프레드",
+      count: 1,
+      desc: "가장 간단한 스프레드. 질문 하나를 떠올리고 카드 한 장을 뽑아 바로 답을 읽습니다. 오늘의 조언이나 빠른 판단이 필요할 때 좋아요.",
+      positions: [
+        { n:1, label:"답 / 조언", x:50, y:50, desc:"질문에 대한 핵심 메시지" }
+      ]
+    },
+    {
+      id: "three",
+      name: "쓰리 카드 스프레드",
+      count: 3,
+      desc: "세 장으로 흐름을 읽는 스프레드. 보통 과거-현재-미래로 보지만, 상황-행동-결과처럼 다르게 응용할 수도 있어요.",
+      positions: [
+        { n:1, label:"과거", x:18, y:50, desc:"지금에 영향을 준 과거 상황" },
+        { n:2, label:"현재", x:50, y:50, desc:"현재 상태" },
+        { n:3, label:"미래", x:82, y:50, desc:"앞으로의 흐름" }
+      ]
+    },
+    {
+      id: "relationship",
+      name: "관계 스프레드",
+      count: 6,
+      desc: "연애·인간관계를 살펴볼 때 쓰는 스프레드. 나와 상대의 마음, 관계의 현재와 미래를 함께 볼 수 있어요.",
+      positions: [
+        { n:1, label:"나의 마음", x:20, y:28, desc:"내가 느끼는 감정" },
+        { n:2, label:"상대의 마음", x:80, y:28, desc:"상대가 느끼는 감정" },
+        { n:3, label:"관계의 현재", x:50, y:12, desc:"지금 관계의 상태" },
+        { n:4, label:"장애물", x:20, y:72, desc:"관계를 가로막는 요소" },
+        { n:5, label:"극복 방법", x:80, y:72, desc:"장애물을 넘는 방법/조언" },
+        { n:6, label:"결과", x:50, y:90, desc:"관계가 향하는 방향" }
+      ]
+    },
+    {
+      id: "horseshoe",
+      name: "호스슈 스프레드",
+      count: 7,
+      desc: "말굽(U자) 모양으로 7장을 배치해 상황을 입체적으로 살펴보는 스프레드. 과거부터 결과, 주변 영향까지 폭넓게 볼 수 있어요.",
+      positions: [
+        { n:1, label:"과거", x:8, y:65, desc:"질문과 관련된 과거" },
+        { n:2, label:"현재", x:23, y:32, desc:"현재 상황" },
+        { n:3, label:"가까운 미래", x:40, y:10, desc:"곧 다가올 일" },
+        { n:4, label:"핵심 조언", x:60, y:10, desc:"취해야 할 태도와 행동" },
+        { n:5, label:"주변 환경", x:77, y:32, desc:"주변 사람·환경의 영향" },
+        { n:6, label:"장애물 / 희망", x:92, y:65, desc:"극복해야 할 것 또는 기대" },
+        { n:7, label:"결과", x:50, y:90, desc:"최종 결과" }
+      ]
+    },
+    {
+      id: "celtic",
+      name: "켈틱 크로스",
+      count: 10,
+      desc: "가장 널리 쓰이는 정통 스프레드. 한 상황을 열 가지 측면에서 깊이 있게 분석할 때 사용해요. 카드 수가 많은 만큼 어느 정도 숙련이 필요해요.",
+      positions: [
+        { n:1, label:"현재 상황", x:33, y:55, desc:"질문의 중심이 되는 상황" },
+        { n:2, label:"장애물 / 도전", x:41, y:60, desc:"1번 위에 가로로 겹쳐 놓는 카드. 상황에 영향을 주는 요소", cross:true },
+        { n:3, label:"기반 / 원인", x:33, y:85, desc:"상황의 바탕이 된 근본 원인" },
+        { n:4, label:"과거", x:11, y:55, desc:"최근 지나온 과거" },
+        { n:5, label:"목표 / 의식", x:33, y:25, desc:"바라는 목표나 의식적인 생각" },
+        { n:6, label:"가까운 미래", x:55, y:55, desc:"곧 다가올 흐름" },
+        { n:7, label:"나 자신", x:85, y:88, desc:"스스로의 태도" },
+        { n:8, label:"주변 환경", x:85, y:64, desc:"주변 사람과 환경의 영향" },
+        { n:9, label:"희망과 두려움", x:85, y:40, desc:"마음 속 기대와 불안" },
+        { n:10, label:"최종 결과", x:85, y:16, desc:"모든 것을 종합한 결과" }
+      ]
+    }
+  ];
+  function renderSpreadList(){
+    var wrap = document.getElementById("spread-list");
+    wrap.innerHTML = "";
+    SPREADS.forEach(function(sp){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "spread-list-btn";
+      btn.innerHTML =
+        '<div>' +
+          '<div class="spread-list-name">' + escapeHtml(sp.name) + '</div>' +
+          '<div class="spread-list-sub">' + escapeHtml(sp.desc) + '</div>' +
+        '</div>' +
+        '<div class="spread-list-count">' + sp.count + '장</div>';
+      btn.addEventListener("click", function(){ openSpreadModal(sp); });
+      wrap.appendChild(btn);
+    });
+  }
+  function openSpreadModal(sp){
+    document.getElementById("spread-modal-name").textContent = sp.name + " (" + sp.count + "장)";
+    document.getElementById("spread-modal-desc").textContent = sp.desc;
+    var diagram = document.getElementById("spread-modal-diagram");
+    diagram.innerHTML = "";
+    sp.positions.forEach(function(p){
+      var pin = document.createElement("div");
+      pin.className = "spread-pin" + (p.cross ? " is-cross" : "");
+      pin.style.left = p.x + "%";
+      pin.style.top = p.y + "%";
+      pin.textContent = p.n;
+      diagram.appendChild(pin);
+    });
+    var posList = document.getElementById("spread-modal-positions");
+    posList.innerHTML = "";
+    sp.positions.forEach(function(p){
+      var row = document.createElement("div");
+      row.className = "spread-pos-row";
+      row.innerHTML =
+        '<div class="spread-pos-num">' + p.n + '</div>' +
+        '<div class="spread-pos-text"><b>' + escapeHtml(p.label) + '</b><div>' + escapeHtml(p.desc) + '</div></div>';
+      posList.appendChild(row);
+    });
+    document.getElementById("spread-modal-overlay").classList.add("is-active");
+  }
+  function goSpread(){ renderSpreadList(); show("view-spread"); }
+
   var dictState = { tab:"up", suits:{}, showInitialFilter:false, keywordInitial:null };
   var HANGUL_INITIALS = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
   function initialOf(str){
@@ -1345,6 +1495,11 @@
   });
   document.getElementById("btn-go-record-home").addEventListener("click", goRecord);
   document.getElementById("btn-go-cards-home").addEventListener("click", goCards);
+  document.getElementById("btn-go-spread-home").addEventListener("click", goSpread);
+  document.getElementById("btn-spread-home").addEventListener("click", goHome);
+  document.getElementById("spread-modal-close").addEventListener("click", function(){
+    document.getElementById("spread-modal-overlay").classList.remove("is-active");
+  });
   document.getElementById("btn-go-dict-home").addEventListener("click", goDict);
   document.getElementById("btn-submit").addEventListener("click", handleSubmit);
   document.getElementById("btn-result-home").addEventListener("click", goHome);
