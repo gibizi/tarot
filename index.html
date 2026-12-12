@@ -242,14 +242,7 @@
   .spread-draw-pin .pin-badge{ position:absolute; top:-6px; left:-6px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
   .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
-  #spread-modal-name{ order:1; }
-  #spread-modal-desc{ order:2; }
-  #spread-diagram-wrap{ order:10; }
-  #spread-modal-positions{ order:20; }
-  .spread-modal-actions{ order:30; }
-  .spread-draw-tooltip{ order:3; display:none; flex-direction:column; align-items:center; gap:4px; text-align:center; background:rgba(20,14,38,.98); border:1px solid var(--accent); border-radius:12px; padding:10px 14px; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.5); }
-  .spread-draw-tooltip.pos-above{ order:3; }
-  .spread-draw-tooltip.pos-below{ order:15; }
+  .spread-draw-tooltip{ position:fixed; display:none; flex-direction:column; align-items:center; gap:4px; text-align:center; background:rgba(20,14,38,.98); border:1px solid var(--accent); border-radius:12px; padding:10px 14px; pointer-events:none; box-shadow:0 10px 26px rgba(0,0,0,.55); z-index:60; }
   .spread-draw-tooltip.is-active{ display:flex; }
   .spread-draw-tooltip .spread-draw-pos{ font-size:11px; color:var(--text-dim); }
   .spread-draw-tooltip .spread-draw-name{ font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; font-family:var(--font-display); }
@@ -1508,29 +1501,53 @@
   function showSpreadTooltip(pinEl, p, d){
     pinEl.classList.add("is-pressed");
     var tip = document.getElementById("spread-draw-tooltip");
-    tip.classList.toggle("pos-below", p.y < 50);
-    tip.classList.toggle("pos-above", p.y >= 50);
     tip.innerHTML =
       '<div class="spread-draw-pos">' + p.n + '. ' + escapeHtml(p.label) + '</div>' +
       '<div class="spread-draw-name">' + escapeHtml(d.name) + ' <span class="dir-pill ' + d.dir + '">' + d.dirLabel + '</span></div>' +
       '<div class="spread-draw-kw">' + d.tokens.map(escapeHtml).join(", ") + '</div>';
+    var box = document.querySelector(".spread-modal-box");
+    var rect = box.getBoundingClientRect();
+    tip.style.left = rect.left + "px";
+    tip.style.width = rect.width + "px";
+    tip.style.bottom = "auto";
+    tip.style.top = "-9999px";
     tip.classList.add("is-active");
+    var tipH = tip.offsetHeight;
+    var top;
+    if(p.y < 50){
+      top = rect.bottom + 8;
+      if(top + tipH > window.innerHeight - 8) top = window.innerHeight - 8 - tipH;
+    } else {
+      top = rect.top - 8 - tipH;
+      if(top < 8) top = 8;
+    }
+    tip.style.top = top + "px";
   }
   function hideSpreadTooltip(pinEl){
     if(pinEl) pinEl.classList.remove("is-pressed");
     document.getElementById("spread-draw-tooltip").classList.remove("is-active");
   }
-  function drawnRatioFor(sp){
-    if(sp.id === "celtic" || sp.id === "horseshoe" || sp.id === "relationship") return "3/4";
-    var map = { "3.2/1":"1.6/1", "2.2/1":"1.3/1", "2/1":"1.3/1" };
-    return map[sp.ratio] || sp.ratio || "4/3";
+  function basePctFor(count){
+    if(count <= 1) return 32;
+    if(count <= 3) return 24;
+    if(count <= 4) return 20;
+    if(count <= 7) return 15;
+    return 12;
   }
-  function pinWidthFor(count){
-    if(count <= 1) return 120;
-    if(count <= 3) return 90;
-    if(count <= 4) return 76;
-    if(count <= 7) return 60;
-    return 50;
+  function computeDrawnLayout(sp){
+    var xs = sp.positions.map(function(p){ return p.x; });
+    var ys = sp.positions.map(function(p){ return p.y; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var basePct = basePctFor(sp.count);
+    var maxPctByX = 2 * Math.max(1, Math.min(minX, 100 - maxX));
+    var pct = Math.min(basePct, maxPctByX);
+    var need1 = 0.75 * pct / Math.max(1, minY);
+    var need2 = 0.75 * pct / Math.max(1, 100 - maxY);
+    var hOverW = Math.max(need1, need2) * 1.1;
+    hOverW = Math.max(0.55, Math.min(hOverW, 1.75));
+    var ratioStr = "100/" + Math.round(hOverW * 100);
+    return { pct: pct, ratioStr: ratioStr };
   }
   function applyDiagramHeight(diagram, ratioStr){
     var parts = String(ratioStr).split("/");
@@ -1541,10 +1558,11 @@
   function renderSpreadDiagram(sp, drawn){
     var diagram = document.getElementById("spread-modal-diagram");
     diagram.innerHTML = "";
-    var ratioStr = drawn ? drawnRatioFor(sp) : (sp.ratio || "4/3");
+    var layout = drawn ? computeDrawnLayout(sp) : null;
+    var ratioStr = drawn ? layout.ratioStr : (sp.ratio || "4/3");
     diagram.style.aspectRatio = ratioStr;
     applyDiagramHeight(diagram, ratioStr);
-    var pinW = pinWidthFor(sp.count);
+    var pinW = drawn ? (layout.pct / 100) * diagram.offsetWidth : 0;
     sp.positions.forEach(function(p, idx){
       if(drawn){
         var d = drawn[idx];
