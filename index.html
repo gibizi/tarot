@@ -1646,7 +1646,14 @@
     return HANGUL_INITIALS[Math.floor((code - 0xAC00) / 588)];
   }
   function dictPool(){
-    var base = allPoolItems.concat(dictNoReverseExtras);
+    var cardOrder = {};
+    allCards.forEach(function(card, index){ cardOrder[card.id] = index; });
+    var base = allPoolItems.concat(dictNoReverseExtras).sort(function(a, b){
+      var orderDiff = cardOrder[a.cardId] - cardOrder[b.cardId];
+      if(orderDiff) return orderDiff;
+      if(a.dir === b.dir) return 0;
+      return a.dir === "up" ? -1 : 1;
+    });
     var anySuit = Object.keys(dictState.suits).some(function(s){ return dictState.suits[s]; });
     if(!anySuit) return base;
     return base.filter(function(item){ return dictState.suits[item.suit]; });
