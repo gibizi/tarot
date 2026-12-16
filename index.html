@@ -656,15 +656,11 @@
 
   function buildSingleQuestion(item, pool){
     var correct = item.tokens[0];
-    var others = pool.filter(function(p){
-      return p !== item && item.tokens.indexOf(p.tokens[0]) === -1;
-    });
-    var shuffledOthers = shuffle(others);
-    var distractors = [];
-    for(var i=0;i<shuffledOthers.length && distractors.length<3;i++){
-      var t = shuffledOthers[i].tokens[0];
-      if(t !== correct && distractors.indexOf(t) === -1){ distractors.push(t); }
-    }
+    var allTokens = [];
+    pool.forEach(function(p){ p.tokens.forEach(function(t){ allTokens.push(t); }); });
+    var distractors = shuffle(uniq(allTokens).filter(function(t){
+      return item.tokens.indexOf(t) === -1;
+    })).slice(0, 3);
     var options = shuffle([correct].concat(distractors));
     return { item:item, type:"single", options:options, correctAnswer:correct,
              attemptsLeft:3, selected:null, resolved:false };
@@ -750,10 +746,10 @@
     var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
 
     var questions = randItems.map(function(item, idx){
-      return typesForRand[idx] === "single" ? buildSingleQuestion(item, activePool) : buildMultiQuestion(item, activePool);
+      return typesForRand[idx] === "single" ? buildSingleQuestion(item, allPoolItems) : buildMultiQuestion(item, allPoolItems);
     });
     if(overlapQ){ questions.push(overlapQ); }
-    questions.push(buildGuessQuestion(guessItem, activePool));
+    questions.push(buildGuessQuestion(guessItem, allPoolItems));
     return questions;
   }
 
@@ -1057,6 +1053,33 @@
   }
 
   // ---------- record ----------
+  function rankWrongHistory(history){
+    var counts = {};
+    history.forEach(function(h){
+      h.wrong.forEach(function(raw){
+        var w = normalizeWrong(raw);
+        var k = w.kind === "overlap" ? ("overlap|" + w.keyword) : ("card|" + w.name + "|" + w.dirLabel);
+        var missedAt = Date.parse(h.date);
+        if(!isFinite(missedAt)) missedAt = 0;
+        if(!counts[k]){
+          counts[k] = { count:0, kind:w.kind, name:w.name, dirLabel:w.dirLabel, keyword:w.keyword, lastMissedAt:missedAt };
+        }
+        counts[k].count++;
+        if(missedAt > counts[k].lastMissedAt) counts[k].lastMissedAt = missedAt;
+      });
+    });
+    return Object.keys(counts).map(function(k){ return counts[k]; })
+      .sort(function(a,b){
+        var countOrder = b.count - a.count;
+        if(countOrder) return countOrder;
+        var recentOrder = b.lastMissedAt - a.lastMissedAt;
+        if(recentOrder) return recentOrder;
+        var aLabel = a.kind === "overlap" ? a.keyword : (a.name + "|" + a.dirLabel);
+        var bLabel = b.kind === "overlap" ? b.keyword : (b.name + "|" + b.dirLabel);
+        return aLabel < bLabel ? -1 : (aLabel > bLabel ? 1 : 0);
+      }).slice(0,3);
+  }
+
   function renderRecord(){
     var history = loadHistory();
 
@@ -1064,17 +1087,7 @@
     var sessWrap = document.getElementById("record-sessions-wrap");
     top3Wrap.innerHTML = ""; sessWrap.innerHTML = "";
 
-    var counts = {};
-    history.forEach(function(h){
-      h.wrong.forEach(function(raw){
-        var w = normalizeWrong(raw);
-        var k = w.kind === "overlap" ? ("overlap|" + w.keyword) : ("card|" + w.name + "|" + w.dirLabel);
-        if(!counts[k]){ counts[k] = { count:0, kind:w.kind, name:w.name, dirLabel:w.dirLabel, keyword:w.keyword }; }
-        counts[k].count++;
-      });
-    });
-    var ranked = Object.keys(counts).map(function(k){ return counts[k]; })
-      .sort(function(a,b){ return b.count - a.count; }).slice(0,3);
+    var ranked = rankWrongHistory(history);
 
     var top3Title = document.createElement("div");
     top3Title.className = "sec-title"; top3Title.style.marginBottom = "4px";
