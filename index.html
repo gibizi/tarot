@@ -181,6 +181,14 @@
   .modal-box .tag{ font-size:12px; color:var(--danger); font-weight:700; }
   .modal-box .answer{ font-family:var(--font-display); font-size:19px; line-height:1.5; }
   .modal-box .answer b{ color:var(--accent); }
+  .card-modal-box{ max-height:90vh; overflow-y:auto; }
+  .ab-interpretations{ display:flex; flex-direction:column; gap:8px; text-align:left; }
+  .ab-note{ color:var(--text-dim); font-size:12px; text-align:center; }
+  .ab-row{ display:grid; grid-template-columns:28px 1fr; align-items:start; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+  .ab-label{ display:flex; width:26px; height:26px; align-items:center; justify-content:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:900; }
+  .ab-keywords{ font-size:14px; line-height:1.6; }
+  .ab-common{ padding:10px 12px; border-radius:12px; background:var(--surface-2); color:var(--text-dim); font-size:13px; line-height:1.6; text-align:left; }
+  .ab-common b{ color:var(--text); }
   .card-detail-img{ width:140px; border-radius:11px; margin:0 auto; display:block; }
 
   /* ---------- result ---------- */
@@ -443,7 +451,7 @@
 
   <!-- ===================== CARD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="card-modal-overlay">
-    <div class="modal-box">
+    <div class="modal-box card-modal-box">
       <img class="card-detail-img" id="card-modal-img" src="" alt="카드 이미지">
       <div class="card-name" id="card-modal-name"></div>
       <span class="dir-pill" id="card-modal-pill"></span>
@@ -1031,10 +1039,104 @@
     var pill = document.getElementById("card-modal-pill");
     pill.textContent = item.dirLabel;
     pill.className = "dir-pill " + item.dir;
-    document.getElementById("card-modal-keywords").innerHTML = item.tokens.length
-      ? item.tokens.map(function(t){ return escapeHtml(t); }).join(", ")
-      : "이 카드는 역방향 의미가 따로 없습니다.";
+    document.getElementById("card-modal-keywords").innerHTML = renderCardKeywords(item);
     document.getElementById("card-modal-overlay").classList.add("is-active");
+  }
+
+  var A_OR_B_INTERPRETATIONS = {
+    "magician|up": { branches:[
+      { label:"A", keywords:["기술","외교술","능숙함","자신감"] },
+      { label:"B", keywords:["재난"] }
+    ] },
+    "hierophant|up": { branches:[
+      { label:"A", keywords:["속박/예속"] },
+      { label:"B", keywords:["자비와 선함"] }
+    ], common:["결혼","동맹","영감"] },
+    "hermit|up": { branches:[
+      { label:"A", keywords:["신중함"] },
+      { label:"B", keywords:["배신","위선"] }
+    ] },
+    "star|up": { branches:[
+      { label:"A", keywords:["상실"] },
+      { label:"B", keywords:["희망","밝은 전망"] }
+    ] },
+    "judgement|up": { branches:[
+      { label:"A", keywords:["지위의 변화","갱신","결과"] },
+      { label:"B", keywords:["소송으로 인한 완전한 손실"] }
+    ] },
+    "wands02|up": { branches:[
+      { label:"A", keywords:["부","번영"] },
+      { label:"B", keywords:["고통","슬픔"] }
+    ] },
+    "wands10|up": { branches:[
+      { label:"A", keywords:["억압"] },
+      { label:"B", keywords:["재산/성공"] },
+      { label:"C", keywords:["거짓/위장"] }
+    ] },
+    "cups06|up": { branches:[
+      { label:"A", keywords:["과거/추억","어린시절의 행복"] },
+      { label:"B", keywords:["새로운 관계(다른 설)"] }
+    ] },
+    "cups08|up": { branches:[
+      { label:"A", keywords:["쇠퇴/포기"] },
+      { label:"B", keywords:["기쁨/온화함/겸손(반대 해석)"] }
+    ] },
+    "swords07|up": { branches:[
+      { label:"A", keywords:["계획/시도/희망/자신감"] },
+      { label:"B", keywords:["다툼/실패할 계획/성가심"] }
+    ] },
+    "pents02|up": { branches:[
+      { label:"A", keywords:["유쾌함/오락"] },
+      { label:"B", keywords:["서신","장애물","동요","말썽"] }
+    ] },
+    "pents05|up": { branches:[
+      { label:"A", keywords:["물질적 곤경","결핍"] },
+      { label:"B", keywords:["사랑"] }
+    ] },
+    "pents07|up": { branches:[
+      { label:"A", keywords:["돈/사업/거래"] },
+      { label:"B", keywords:["말다툼/언쟁"] },
+      { label:"C", keywords:["순수함/독창성"] }
+    ] },
+    "empress|down": { branches:[
+      { label:"A", keywords:["빛","진실","얽힌 문제의 해결","공적인 축하"] },
+      { label:"B", keywords:["우유부단함"] }
+    ] },
+    "cupsQueen|down": { branches:[
+      { label:"A", keywords:["좋은 여성"] },
+      { label:"B", keywords:["신뢰할 수 없는 여성"] }
+    ] },
+    "swordsAce|down": { branches:[
+      { label:"A", keywords:["참혹한 결과"] },
+      { label:"B", keywords:["잉태/출산/증대"] }
+    ] },
+    "pentsAce|down": { branches:[
+      { label:"A", keywords:["나쁜 소식"] },
+      { label:"B", keywords:["큰 부"] }
+    ] }
+  };
+
+  function renderCardKeywords(item){
+    var interpretation = A_OR_B_INTERPRETATIONS[keyOf(item)];
+    if(!interpretation){
+      return item.tokens.length
+        ? item.tokens.map(function(t){ return escapeHtml(t); }).join(", ")
+        : "이 카드는 역방향 의미가 따로 없습니다.";
+    }
+
+    var html = '<div class="ab-interpretations">' +
+      '<div class="ab-note">한 스프레드에서는 아래 갈래 중 하나를 선택하세요.</div>';
+    interpretation.branches.forEach(function(branch){
+      var label = '<span class="ab-label">' + escapeHtml(branch.label) + '</span>';
+      var keywords = branch.keywords.map(function(keyword){ return escapeHtml(keyword); }).join(", ");
+      html += '<div class="ab-row">' + label + '<div class="ab-keywords">' + keywords + '</div></div>';
+    });
+    if(interpretation.common && interpretation.common.length){
+      html += '<div class="ab-common"><b>공통:</b> ' +
+        interpretation.common.map(function(keyword){ return escapeHtml(keyword); }).join(", ") +
+        '</div>';
+    }
+    return html + '</div>';
   }
 
   function openKeywordModal(keyword){
