@@ -1,0 +1,938 @@
+{
+  "fool": {
+    "up": {
+      "polarity": "negative",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "magician": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 4
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "highpriestess": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "empress": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3,
+      "facet": "negative"
+    },
+    "down": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 2
+        }
+      }
+    }
+  },
+  "emperor": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    }
+  },
+  "hierophant": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    }
+  },
+  "lovers": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "chariot": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3,
+      "facet": "negative"
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "strength": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "hermit": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 4
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wheeloffortune": {
+    "up": {
+      "polarity": "positive",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 4
+    }
+  },
+  "justice": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "hangedman": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "death": {
+    "up": {
+      "polarity": "negative",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "temperance": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "devil": {
+    "up": {
+      "polarity": "negative",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "tower": {
+    "up": {
+      "polarity": "negative",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "star": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 4
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "moon": {
+    "up": {
+      "polarity": "negative",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "sun": {
+    "up": {
+      "polarity": "positive",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 4
+    }
+  },
+  "judgement": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 4
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 4
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "world": {
+    "up": {
+      "polarity": "positive",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "wandsAce": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "wands02": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "wands03": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "wands04": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "wands05": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wands06": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wands07": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "wands08": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wands09": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wands10": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 2
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wandsPage": {
+    "up": {
+      "polarity": "neutral",
+      "strength": 1
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "wandsKnight": {
+    "up": {
+      "polarity": "neutral",
+      "strength": 1
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "wandsQueen": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    }
+  },
+  "wandsKing": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2
+    }
+  },
+  "cupsAce": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "cups02": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "notApplicable": true
+    }
+  },
+  "cups03": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    }
+  },
+  "cups04": {
+    "up": {
+      "polarity": "negative",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "cups05": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 2,
+      "facet": "negative"
+    }
+  },
+  "cups06": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "neutral",
+          "strength": 2
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "cups07": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "cups08": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 4
+    }
+  },
+  "cups09": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 2
+        }
+      }
+    }
+  },
+  "cups10": {
+    "up": {
+      "polarity": "positive",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "cupsPage": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "cupsKnight": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "cupsQueen": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 3
+        }
+      }
+    }
+  },
+  "cupsKing": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "swordsAce": {
+    "up": {
+      "polarity": "neutral",
+      "strength": 3,
+      "ambivalent": true
+    },
+    "down": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 4
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 3
+        }
+      }
+    }
+  },
+  "swords02": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "swords03": {
+    "up": {
+      "polarity": "negative",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "swords04": {
+    "up": {
+      "polarity": "negative",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "swords05": {
+    "up": {
+      "polarity": "negative",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 5
+    }
+  },
+  "swords06": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "neutral",
+      "strength": 2
+    }
+  },
+  "swords07": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 4
+    }
+  },
+  "swords08": {
+    "up": {
+      "polarity": "negative",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "swords09": {
+    "up": {
+      "polarity": "negative",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "swords10": {
+    "up": {
+      "polarity": "negative",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "positive",
+      "strength": 3
+    }
+  },
+  "swordsPage": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "swordsKnight": {
+    "up": {
+      "polarity": "neutral",
+      "strength": 2,
+      "ambivalent": true
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "swordsQueen": {
+    "up": {
+      "polarity": "negative",
+      "strength": 5
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "swordsKing": {
+    "up": {
+      "polarity": "neutral",
+      "strength": 2,
+      "facet": "negative"
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "pentsAce": {
+    "up": {
+      "polarity": "positive",
+      "strength": 5
+    },
+    "down": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 3
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 4
+        }
+      }
+    }
+  },
+  "pents02": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 2
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 2
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pents03": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pents04": {
+    "up": {
+      "polarity": "negative",
+      "strength": 2,
+      "facet": "positive"
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pents05": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "negative",
+          "strength": 4
+        },
+        "B": {
+          "polarity": "positive",
+          "strength": 3
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  },
+  "pents06": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "pents07": {
+    "up": {
+      "branches": {
+        "A": {
+          "polarity": "positive",
+          "strength": 2
+        },
+        "B": {
+          "polarity": "negative",
+          "strength": 2
+        }
+      }
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pents08": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "pents09": {
+    "up": {
+      "polarity": "positive",
+      "strength": 4
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "pents10": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "pentsPage": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pentsKnight": {
+    "up": {
+      "polarity": "positive",
+      "strength": 2
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 2
+    }
+  },
+  "pentsQueen": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 3
+    }
+  },
+  "pentsKing": {
+    "up": {
+      "polarity": "positive",
+      "strength": 3
+    },
+    "down": {
+      "polarity": "negative",
+      "strength": 4
+    }
+  }
+}

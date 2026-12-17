@@ -187,15 +187,37 @@
   .modal-box .answer{ font-family:var(--font-display); font-size:19px; line-height:1.5; }
   .modal-box .answer b{ color:var(--accent); }
   .card-modal-box{ max-height:90vh; overflow-y:auto; position:relative; }
+  .card-flip-btn{ position:absolute; top:12px; left:14px; width:36px; height:36px; padding:0; border:0; background:transparent; color:var(--text-dim); font-size:24px; line-height:1; cursor:pointer; }
+  .card-flip-btn:hover{ color:var(--text); }
   .card-favorite-btn{ position:absolute; top:12px; right:14px; width:36px; height:36px; padding:0; border:0; background:transparent; color:var(--text-dim); font-size:30px; line-height:1; cursor:pointer; }
   .card-favorite-btn.is-favorite{ color:var(--accent); }
+  .card-polarity{ width:100%; padding:10px 12px; border-radius:12px; background:var(--surface-2); display:flex; flex-direction:column; gap:8px; }
+  .strength-info{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .card-polarity > .strength-info{ justify-content:center; }
+  .strength-polarity{ padding:2px 7px; border-radius:999px; font-size:11px; font-weight:800; }
+  .strength-polarity.negative{ background:var(--danger-soft); color:var(--danger); }
+  .strength-polarity.neutral{ background:var(--surface); color:var(--text-dim); }
+  .strength-polarity.positive{ background:var(--success-soft); color:var(--success); }
+  .strength-number{ color:var(--text); font-size:12px; font-weight:800; }
+  .strength-meter{ display:inline-flex; align-items:center; gap:3px; }
+  .strength-meter i{ width:10px; height:5px; border-radius:4px; background:var(--border); }
+  .strength-meter.negative i.is-active{ background:var(--danger); }
+  .strength-meter.neutral i.is-active{ background:var(--text-dim); }
+  .strength-meter.positive i.is-active{ background:var(--success); }
+  .card-polarity-note{ color:var(--text-dim); font-size:11.5px; line-height:1.4; }
   .ab-interpretations{ display:flex; flex-direction:column; gap:8px; text-align:left; }
   .ab-note{ color:var(--text-dim); font-size:12px; text-align:center; }
   .ab-row{ display:grid; grid-template-columns:28px 1fr; align-items:start; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
   .ab-label{ display:flex; width:26px; height:26px; align-items:center; justify-content:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:900; }
+  .ab-row-content{ display:flex; flex-direction:column; gap:6px; min-width:0; }
   .ab-keywords{ font-size:14px; line-height:1.6; }
   .ab-common{ padding:10px 12px; border-radius:12px; background:var(--surface-2); color:var(--text-dim); font-size:13px; line-height:1.6; text-align:left; }
   .ab-common b{ color:var(--text); }
+  .ab-unrated{ color:var(--text-dim); font-size:11px; }
+  .modal-user-answer-toggle{ align-self:center; font-size:12px; }
+  .modal-user-answer[hidden]{ display:none; }
+  .modal-user-answer{ padding:9px 11px; border-radius:10px; background:var(--bg); text-align:left; }
+  .modal-user-answer-text{ margin-top:3px; color:var(--text-dim); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
   .card-detail-img{ width:140px; border-radius:11px; margin:0 auto; display:block; }
 
   /* ---------- result ---------- */
@@ -468,19 +490,25 @@
   <!-- ===================== MODAL ===================== -->
   <div class="modal-overlay" id="modal-overlay">
     <div class="modal-box">
-      <div class="tag">3번 모두 틀렸습니다</div>
+      <div class="tag" id="modal-status-text">3번 모두 틀렸습니다</div>
       <div class="answer" id="modal-answer-text"></div>
       <button class="btn btn-primary" id="modal-confirm">확인</button>
+      <button type="button" class="btn btn-ghost modal-user-answer-toggle" id="modal-user-answer-toggle" aria-expanded="false" aria-controls="modal-user-answer">내가 적은 답</button>
+      <div class="modal-user-answer" id="modal-user-answer" hidden>
+        <div class="modal-user-answer-text" id="modal-user-answer-text"></div>
+      </div>
     </div>
   </div>
 
   <!-- ===================== CARD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="card-modal-overlay">
     <div class="modal-box card-modal-box">
+      <button type="button" class="card-flip-btn" id="card-modal-flip" aria-label="정방향과 역방향 바꾸기" title="방향 뒤집기">🔄</button>
       <button type="button" class="card-favorite-btn" id="card-modal-favorite" aria-label="찜하기" aria-pressed="false" title="찜하기">☆</button>
       <img class="card-detail-img" id="card-modal-img" src="" alt="카드 이미지">
       <div class="card-name" id="card-modal-name"></div>
       <span class="dir-pill" id="card-modal-pill"></span>
+      <div id="card-modal-polarity"></div>
       <div class="answer" id="card-modal-keywords"></div>
       <button class="btn btn-primary" id="card-modal-close">닫기</button>
     </div>
@@ -529,6 +557,7 @@
   var allCards = [];
   var allPoolItems = [];  // every quizzable card+direction item
   var cardPolarityMap = {};
+  var cardStrengthMap = {};
   var session = null; // current in-progress game
   var currentCardModalItem = null;
   var currentFilter = null; // { suits:[...], dirs:[...], count:n } or null = no filter
@@ -942,7 +971,6 @@
       item:item,
       options:["긍정","부정","중립"],
       correctAnswer:Array.isArray(polarity) ? polarity.map(function(value){ return labels[value]; }) : labels[polarity],
-      multiSelect:Array.isArray(polarity),
       selected:Array.isArray(polarity) ? [] : null,
       resolved:false
     };
@@ -1059,18 +1087,27 @@
     document.getElementById("btn-skip-bonus").style.display = q.type === "polarity" ? "flex" : "none";
     document.getElementById("btn-submit").textContent = q.type === "polarity" ? "확인" : "제출";
 
-    if(q.type === "multi" || (q.type === "polarity" && q.multiSelect)){
+    if(q.type === "multi" || (q.type === "polarity" && Array.isArray(q.selected))){
       document.getElementById("quiz-prompt").textContent = "이 카드에 해당하는 키워드를 모두 고르세요.";
       if(q.type === "polarity") document.getElementById("quiz-prompt").textContent = "A/B 두 해석의 성격을 모두 고르세요.";
       multiWrap.style.display = "flex";
       q.options.forEach(function(opt){
         var c = document.createElement("button");
         c.type = "button"; c.className = "chip"; c.textContent = opt;
-        if(q.selected.indexOf(opt) !== -1) c.classList.add("selected");
+        var selected = q.selected.indexOf(opt) !== -1;
+        c.setAttribute("aria-pressed", selected ? "true" : "false");
+        if(selected) c.classList.add("selected");
         c.addEventListener("click", function(){
           var i = q.selected.indexOf(opt);
-          if(i === -1){ q.selected.push(opt); c.classList.add("selected"); }
-          else{ q.selected.splice(i,1); c.classList.remove("selected"); }
+          if(i === -1){
+            q.selected.push(opt);
+            c.classList.add("selected");
+            c.setAttribute("aria-pressed", "true");
+          }else{
+            q.selected.splice(i,1);
+            c.classList.remove("selected");
+            c.setAttribute("aria-pressed", "false");
+          }
           updateSubmitEnabled();
         });
         multiWrap.appendChild(c);
@@ -1118,7 +1155,7 @@
   function updateSubmitEnabled(){
     var q = currentQ();
     var btn = document.getElementById("btn-submit");
-    if(q.type === "multi" || q.type === "overlap" || (q.type === "polarity" && q.multiSelect)){ btn.disabled = q.selected.length === 0; }
+    if(Array.isArray(q.selected)){ btn.disabled = q.selected.length === 0; }
     else{ btn.disabled = !q.selected; }
   }
 
@@ -1129,19 +1166,42 @@
     setTimeout(function(){ t.className = "toast " + kind; }, 650);
   }
 
+  function getSubmittedAnswer(q){
+    if(q.type === "overlap"){
+      return q.choices.filter(function(choice){
+        return q.selected.indexOf(keyOf(choice.item)) !== -1;
+      }).map(function(choice){ return labelOf(choice.item); }).join(", ");
+    }
+    return Array.isArray(q.selected) ? q.selected.join(", ") : q.selected;
+  }
+
+  function resetWrongAnswerDisclosure(){
+    var toggle = document.getElementById("modal-user-answer-toggle");
+    var detail = document.getElementById("modal-user-answer");
+    detail.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "내가 적은 답";
+  }
+
   function handleSubmit(){
     var q = currentQ();
     if(q.type === "polarity"){
       if(q.resolved) return;
       q.resolved = true;
-      var correct = q.multiSelect ? sameSet(q.selected, q.correctAnswer) : q.selected === q.correctAnswer;
+      var correct = Array.isArray(q.selected) ? sameSet(q.selected, q.correctAnswer) : q.selected === q.correctAnswer;
       if(correct){
         document.getElementById("btn-submit").disabled = true;
         document.getElementById("btn-skip-bonus").disabled = true;
         showToast("정답!", "ok");
         setTimeout(finishGame, 650);
       }else{
-        finishGame();
+        var bonusAnswer = Array.isArray(q.correctAnswer) ? q.correctAnswer.join(", ") : q.correctAnswer;
+        document.getElementById("modal-status-text").textContent = "보너스 문제를 틀렸습니다";
+        document.getElementById("modal-answer-text").innerHTML =
+          '<b>' + escapeHtml(q.item.name + ' ' + q.item.dirLabel) + '</b>의 정답은<br>' + escapeHtml(bonusAnswer) + ' 입니다.';
+        document.getElementById("modal-user-answer-text").textContent = getSubmittedAnswer(q) || "선택 없음";
+        resetWrongAnswerDisclosure();
+        document.getElementById("modal-overlay").classList.add("is-active");
       }
       return;
     }
@@ -1169,6 +1229,7 @@
       if(q.attemptsLeft > 0){
         renderQuestion();
       }else{
+        document.getElementById("modal-status-text").textContent = "3번 모두 틀렸습니다";
         if(q.type === "overlap"){
           var correctChoices = q.choices.filter(function(c){ return c.correct; });
           correctChoices.forEach(function(c){ recordCardStat(c.item, true); });
@@ -1183,6 +1244,8 @@
           document.getElementById("modal-answer-text").innerHTML =
             '<b>' + q.item.name + ' ' + q.item.dirLabel + '</b>의 정답은<br>' + escapeHtml(answerText) + ' 입니다.';
         }
+        document.getElementById("modal-user-answer-text").textContent = getSubmittedAnswer(q) || "선택 없음";
+        resetWrongAnswerDisclosure();
         document.getElementById("modal-overlay").classList.add("is-active");
       }
     }
@@ -1283,6 +1346,44 @@
   }
 
   // ---------- card detail modal ----------
+  function renderStrengthInfo(score){
+    var labels = { negative:"부정", neutral:"중립", positive:"긍정" };
+    if(!score || !Object.prototype.hasOwnProperty.call(labels, score.polarity) ||
+       !Number.isInteger(score.strength) || score.strength < 1 || score.strength > 5){
+      return '<span class="ab-unrated">강도 정보 오류</span>';
+    }
+    var segments = "";
+    for(var i=1;i<=5;i++){
+      segments += '<i' + (i <= score.strength ? ' class="is-active"' : '') + '></i>';
+    }
+    return '<div class="strength-info">' +
+      '<span class="strength-polarity ' + score.polarity + '">' + labels[score.polarity] + '</span>' +
+      '<span class="strength-number">' + score.strength + '/5</span>' +
+      '<span class="strength-meter ' + score.polarity + '" role="img" aria-label="' + labels[score.polarity] + ' 강도 ' + score.strength + '/5">' +
+      segments + '</span></div>';
+  }
+
+  function renderCardPolarity(item){
+    var cardStrengths = cardStrengthMap[item.cardId];
+    var score = cardStrengths && cardStrengths[item.dir];
+    if(score && score.branches) return "";
+    if(score && score.notApplicable){
+      return '<div class="card-polarity"><div class="card-polarity-note">해당 없음</div></div>';
+    }
+    if(!score){
+      return '<div class="card-polarity"><div class="card-polarity-note">분류 정보 없음</div></div>';
+    }
+    var note = "";
+    if(score.facet){
+      var labels = { negative:"부정", neutral:"중립", positive:"긍정" };
+      note = labels[score.facet] + " 요소도 함께 존재";
+    }else if(score.ambivalent){
+      note = "양가적인 해석";
+    }
+    return '<div class="card-polarity">' + renderStrengthInfo(score) +
+      (note ? '<div class="card-polarity-note">' + note + '</div>' : '') + '</div>';
+  }
+
   function openCardModal(name, dirLabel){
     var item = null;
     for(var i=0;i<allPoolItems.length;i++){
@@ -1300,6 +1401,9 @@
     var pill = document.getElementById("card-modal-pill");
     pill.textContent = item.dirLabel;
     pill.className = "dir-pill " + item.dir;
+    var polarityPanel = document.getElementById("card-modal-polarity");
+    polarityPanel.innerHTML = renderCardPolarity(item);
+    polarityPanel.style.display = polarityPanel.innerHTML ? "" : "none";
     document.getElementById("card-modal-keywords").innerHTML = renderCardKeywords(item);
     updateCardFavoriteButton();
     document.getElementById("card-modal-overlay").classList.add("is-active");
@@ -1331,10 +1435,9 @@
       { label:"B", keywords:["고통","슬픔"] }
     ] },
     "wands10|up": { branches:[
-      { label:"A", keywords:["억압"] },
-      { label:"B", keywords:["재산/성공"] },
-      { label:"C", keywords:["거짓/위장"] }
-    ] },
+      { label:"A", keywords:["재산/성공"] },
+      { label:"B", keywords:["억압"] }
+    ], additional:["거짓/위장"] },
     "cups06|up": { branches:[
       { label:"A", keywords:["과거/추억","어린시절의 행복"] },
       { label:"B", keywords:["새로운 관계(다른 설)"] }
@@ -1342,6 +1445,10 @@
     "cups08|up": { branches:[
       { label:"A", keywords:["쇠퇴/포기"] },
       { label:"B", keywords:["기쁨/온화함/겸손(반대 해석)"] }
+    ] },
+    "cups09|down": { branches:[
+      { label:"A", keywords:["진실","충성","자유"] },
+      { label:"B", keywords:["실수/결함"] }
     ] },
     "swords07|up": { branches:[
       { label:"A", keywords:["계획/시도/희망/자신감"] },
@@ -1357,9 +1464,8 @@
     ] },
     "pents07|up": { branches:[
       { label:"A", keywords:["돈/사업/거래"] },
-      { label:"B", keywords:["말다툼/언쟁"] },
-      { label:"C", keywords:["순수함/독창성"] }
-    ] },
+      { label:"B", keywords:["말다툼/언쟁"] }
+    ], additional:["순수함/독창성"] },
     "empress|down": { branches:[
       { label:"A", keywords:["빛","진실","얽힌 문제의 해결","공적인 축하"] },
       { label:"B", keywords:["우유부단함"] }
@@ -1386,16 +1492,29 @@
         : "이 카드는 역방향 의미가 따로 없습니다.";
     }
 
+    var cardStrengths = cardStrengthMap[item.cardId];
+    var score = cardStrengths && cardStrengths[item.dir];
+    var branchScores = score && score.branches;
     var html = '<div class="ab-interpretations">' +
       '<div class="ab-note">한 스프레드에서는 아래 갈래 중 하나를 선택하세요.</div>';
     interpretation.branches.forEach(function(branch){
       var label = '<span class="ab-label">' + escapeHtml(branch.label) + '</span>';
       var keywords = branch.keywords.map(function(keyword){ return escapeHtml(keyword); }).join(", ");
-      html += '<div class="ab-row">' + label + '<div class="ab-keywords">' + keywords + '</div></div>';
+      var branchScore = branchScores && branchScores[branch.label];
+      var scoreHtml = branchScore
+        ? renderStrengthInfo(branchScore)
+        : '<div class="ab-unrated">카드뉴스에 강도 점수 미기재</div>';
+      html += '<div class="ab-row">' + label + '<div class="ab-row-content">' +
+        scoreHtml + '<div class="ab-keywords">' + keywords + '</div></div></div>';
     });
     if(interpretation.common && interpretation.common.length){
       html += '<div class="ab-common"><b>공통:</b> ' +
         interpretation.common.map(function(keyword){ return escapeHtml(keyword); }).join(", ") +
+        '</div>';
+    }
+    if(interpretation.additional && interpretation.additional.length){
+      html += '<div class="ab-common"><b>추가 해석 (강도 점수 미기재):</b> ' +
+        interpretation.additional.map(function(keyword){ return escapeHtml(keyword); }).join(", ") +
         '</div>';
     }
     return html + '</div>';
@@ -2338,7 +2457,18 @@
   });
   document.getElementById("modal-confirm").addEventListener("click", function(){
     document.getElementById("modal-overlay").classList.remove("is-active");
+    resetWrongAnswerDisclosure();
     advance();
+  });
+  document.getElementById("modal-user-answer-toggle").addEventListener("click", function(){
+    var detail = document.getElementById("modal-user-answer");
+    detail.hidden = !detail.hidden;
+    this.setAttribute("aria-expanded", detail.hidden ? "false" : "true");
+  });
+  document.getElementById("card-modal-flip").addEventListener("click", function(){
+    if(!currentCardModalItem) return;
+    var nextDirLabel = currentCardModalItem.dir === "up" ? "역방향" : "정방향";
+    openCardModal(currentCardModalItem.name, nextDirLabel);
   });
   document.getElementById("card-modal-close").addEventListener("click", function(){
     document.getElementById("card-modal-overlay").classList.remove("is-active");
@@ -2360,11 +2490,13 @@
 
   Promise.all([
     fetch("cards.json").then(function(r){ return r.json(); }),
-    fetch("card_polarities.json").then(function(r){ return r.json(); })
+    fetch("card_polarities.json").then(function(r){ return r.json(); }),
+    fetch("card_strengths.json").then(function(r){ return r.json(); })
   ])
     .then(function(data){
       allCards = data[0];
       cardPolarityMap = data[1];
+      cardStrengthMap = data[2];
       allPoolItems = buildPool(allCards);
       dictNoReverseExtras = buildDictNoReverseExtras(allCards);
       renderHome();

@@ -251,7 +251,7 @@
     "down": "negative"
   },
   "swordsKing": {
-    "up": "negative",
+    "up": "neutral",
     "down": "negative"
   },
   "pentsAce": {
@@ -267,7 +267,7 @@
     "down": "negative"
   },
   "pents04": {
-    "up": "positive",
+    "up": "negative",
     "down": "negative"
   },
   "pents05": {
