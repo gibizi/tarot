@@ -1,0 +1,313 @@
+{
+  "fool": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "magician": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "highpriestess": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "empress": {
+    "up": "positive",
+    "down": ["positive", "negative"]
+  },
+  "emperor": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "hierophant": {
+    "up": ["positive", "negative"],
+    "down": "positive"
+  },
+  "lovers": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "chariot": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "strength": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "hermit": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "wheeloffortune": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "justice": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "hangedman": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "death": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "temperance": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "devil": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "tower": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "star": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "moon": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "sun": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "judgement": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "world": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wandsAce": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wands02": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "wands03": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "wands04": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "wands05": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "wands06": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wands07": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wands08": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wands09": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "wands10": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "wandsPage": {
+    "up": "neutral",
+    "down": "negative"
+  },
+  "wandsKnight": {
+    "up": "neutral",
+    "down": "negative"
+  },
+  "wandsQueen": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "wandsKing": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "cupsAce": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "cups02": {
+    "up": "positive"
+  },
+  "cups03": {
+    "up": "positive",
+    "down": "positive"
+  },
+  "cups04": {
+    "up": "negative",
+    "down": "positive"
+  },
+  "cups05": {
+    "up": "negative",
+    "down": "positive"
+  },
+  "cups06": {
+    "up": ["positive", "neutral"],
+    "down": "positive"
+  },
+  "cups07": {
+    "up": "negative",
+    "down": "positive"
+  },
+  "cups08": {
+    "up": ["positive", "negative"],
+    "down": "positive"
+  },
+  "cups09": {
+    "up": "positive",
+    "down": ["positive", "negative"]
+  },
+  "cups10": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "cupsPage": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "cupsKnight": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "cupsQueen": {
+    "up": "positive",
+    "down": ["positive", "negative"]
+  },
+  "cupsKing": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "swordsAce": {
+    "up": "neutral",
+    "down": ["positive", "negative"]
+  },
+  "swords02": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swords03": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swords04": {
+    "up": "negative",
+    "down": "positive"
+  },
+  "swords05": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swords06": {
+    "up": "positive",
+    "down": "neutral"
+  },
+  "swords07": {
+    "up": ["positive", "negative"],
+    "down": "positive"
+  },
+  "swords08": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swords09": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swords10": {
+    "up": "negative",
+    "down": "positive"
+  },
+  "swordsPage": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swordsKnight": {
+    "up": "neutral",
+    "down": "negative"
+  },
+  "swordsQueen": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "swordsKing": {
+    "up": "negative",
+    "down": "negative"
+  },
+  "pentsAce": {
+    "up": "positive",
+    "down": ["positive", "negative"]
+  },
+  "pents02": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "pents03": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pents04": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pents05": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "pents06": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pents07": {
+    "up": ["positive", "negative"],
+    "down": "negative"
+  },
+  "pents08": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pents09": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pents10": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pentsPage": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pentsKnight": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pentsQueen": {
+    "up": "positive",
+    "down": "negative"
+  },
+  "pentsKing": {
+    "up": "positive",
+    "down": "negative"
+  }
+}

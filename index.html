@@ -161,6 +161,8 @@
   .chip.selected{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 
   #quiz-options-grid{ padding-bottom:96px; }
+  #view-quiz.bonus-mode #quiz-options-single,
+  #view-quiz.bonus-mode #quiz-options-multi{ padding-bottom:156px; }
 
   .quiz-footer{
     position:fixed; left:50%; bottom:0; transform:translateX(-50%);
@@ -185,6 +187,10 @@
   .modal-box .answer{ font-family:var(--font-display); font-size:19px; line-height:1.5; }
   .modal-box .answer b{ color:var(--accent); }
   .card-modal-box{ max-height:90vh; overflow-y:auto; }
+  .card-modal-title-row{ display:flex; align-items:center; gap:10px; }
+  .card-modal-title-row .card-name{ flex:1; text-align:center; }
+  .card-favorite-btn{ flex:0 0 42px; width:42px; height:42px; padding:0; border:1px solid var(--border); border-radius:50%; background:var(--surface-2); color:var(--text-dim); font-size:25px; line-height:1; cursor:pointer; }
+  .card-favorite-btn.is-favorite{ color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
   .ab-interpretations{ display:flex; flex-direction:column; gap:8px; text-align:left; }
   .ab-note{ color:var(--text-dim); font-size:12px; text-align:center; }
   .ab-row{ display:grid; grid-template-columns:28px 1fr; align-items:start; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
@@ -334,6 +340,7 @@
 
     <div class="quiz-footer">
       <button class="btn btn-primary" id="btn-submit" disabled>제출</button>
+      <button class="btn btn-ghost" id="btn-skip-bonus" style="display:none;">SKIP</button>
     </div>
 
     <div class="toast" id="quiz-toast"></div>
@@ -446,6 +453,7 @@
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus5">+5</button>
       </div>
       <button type="button" class="btn toggle-btn" id="btn-filter-wrong" style="margin-top:16px;">오답 위주로</button>
+      <button type="button" class="btn toggle-btn" id="btn-filter-favorites" style="margin-top:8px;" aria-pressed="false">찜 포함 (0)</button>
     </div>
     <button class="btn btn-primary" id="btn-filter-go" style="margin-top:auto;" disabled>시작</button>
   </section>
@@ -463,7 +471,10 @@
   <div class="modal-overlay" id="card-modal-overlay">
     <div class="modal-box card-modal-box">
       <img class="card-detail-img" id="card-modal-img" src="" alt="카드 이미지">
-      <div class="card-name" id="card-modal-name"></div>
+      <div class="card-modal-title-row">
+        <div class="card-name" id="card-modal-name"></div>
+        <button type="button" class="card-favorite-btn" id="card-modal-favorite" aria-label="찜하기" aria-pressed="false" title="찜하기">☆</button>
+      </div>
       <span class="dir-pill" id="card-modal-pill"></span>
       <div class="answer" id="card-modal-keywords"></div>
       <button class="btn btn-primary" id="card-modal-close">닫기</button>
@@ -505,15 +516,18 @@
   var STORAGE_KEY = "tarotMemoryGameHistory_v1";
   var CARD_STATS_KEY = "tarotMemoryGameCardStats_v1";
   var EXCLUDED_KEY = "tarotMemoryGameExcluded_v1";
+  var FAVORITES_KEY = "tarotMemoryGameFavorites_v1";
   var TOTAL_Q = 10; // current session's question count (reset per game in startGame)
   var DEFAULT_Q = 10, MIN_Q = 5, MAX_Q = 40;
   var MASTER_MIN_SEEN = 2;
 
   var allCards = [];
   var allPoolItems = [];  // every quizzable card+direction item
+  var cardPolarityMap = {};
   var session = null; // current in-progress game
+  var currentCardModalItem = null;
   var currentFilter = null; // { suits:[...], dirs:[...], count:n } or null = no filter
-  var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false };
+  var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false, includeFavorites:false };
 
   function keyOf(item){ return item.cardId + "|" + item.dir; }
 
@@ -648,6 +662,39 @@
   }
   function saveExcluded(list){
     try{ localStorage.setItem(EXCLUDED_KEY, JSON.stringify(list)); }catch(e){}
+  }
+  function loadFavorites(){
+    try{
+      var raw = localStorage.getItem(FAVORITES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(function(key){ return typeof key === "string"; }) : [];
+    }catch(e){ return []; }
+  }
+  function saveFavorites(list){
+    try{
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(list));
+      return true;
+    }catch(error){
+      window.alert("찜 카드를 저장하지 못했습니다: " + error.message);
+      return false;
+    }
+  }
+  function updateCardFavoriteButton(){
+    var button = document.getElementById("card-modal-favorite");
+    if(!button || !currentCardModalItem) return;
+    var isFavorite = loadFavorites().indexOf(keyOf(currentCardModalItem)) !== -1;
+    button.textContent = isFavorite ? "★" : "☆";
+    button.classList.toggle("is-favorite", isFavorite);
+    button.setAttribute("aria-pressed", isFavorite ? "true" : "false");
+    button.setAttribute("aria-label", isFavorite ? "찜 해제" : "찜하기");
+    button.title = isFavorite ? "찜 해제" : "찜하기";
+  }
+  function toggleFavorite(item){
+    var key = keyOf(item), favorites = loadFavorites(), index = favorites.indexOf(key);
+    if(index === -1) favorites.push(key);
+    else favorites.splice(index, 1);
+    if(saveFavorites(favorites)) updateFilterFavoritesButton();
+    return index === -1;
   }
   function excludeCard(k){
     var list = loadExcluded();
@@ -846,16 +893,70 @@
     return selected;
   }
 
+  function prioritizeCards(items, stats){
+    return shuffle(items).map(function(item, index){ return { item:item, index:index }; })
+      .sort(function(a,b){
+        var statA = stats[keyOf(a.item)] || {}, statB = stats[keyOf(b.item)] || {};
+        var missedOrder = (statB.missed || 0) - (statA.missed || 0);
+        if(missedOrder) return missedOrder;
+        var presentedOrder = (statA.lastPresentedAt || 0) - (statB.lastPresentedAt || 0);
+        return presentedOrder || a.index - b.index;
+      }).map(function(entry){ return entry.item; });
+  }
+  function selectFavoriteTargets(pool, count){
+    var favorites = {};
+    loadFavorites().forEach(function(key){ favorites[key] = true; });
+    var favoriteItems = [], otherItems = [];
+    pool.forEach(function(item){
+      (favorites[keyOf(item)] ? favoriteItems : otherItems).push(item);
+    });
+    var stats = loadCardStats();
+    var selected = prioritizeCards(favoriteItems, stats).slice(0, count);
+    if(selected.length < count){
+      selected = selected.concat(prioritizeCards(otherItems, stats).slice(0, count - selected.length));
+    }
+    return selected;
+  }
+
+  function buildPolarityBonusQuestion(pool){
+    var labels = { positive:"긍정", negative:"부정", neutral:"중립" };
+    var candidates = pool.filter(function(item){
+      var polarity = cardPolarityMap[item.cardId] && cardPolarityMap[item.cardId][item.dir];
+      return Array.isArray(polarity)
+        ? polarity.length > 0 && polarity.every(function(value){ return !!labels[value]; })
+        : !!labels[polarity];
+    });
+    if(candidates.length === 0) return null;
+    var item = candidates[Math.floor(Math.random()*candidates.length)];
+    var polarity = cardPolarityMap[item.cardId][item.dir];
+    return {
+      type:"polarity",
+      item:item,
+      options:["긍정","부정","중립"],
+      correctAnswer:Array.isArray(polarity) ? polarity.map(function(value){ return labels[value]; }) : labels[polarity],
+      multiSelect:Array.isArray(polarity),
+      selected:Array.isArray(polarity) ? [] : null,
+      resolved:false
+    };
+  }
+
   function buildQuestions(){
     var activePool = getActivePool();
     var overlapQ = TOTAL_Q >= 3 ? buildOverlapQuestion(activePool) : null;
     var reserved = overlapQ ? 2 : 1; // overlap + guess, or just guess
     var randCount = Math.max(0, TOTAL_Q - reserved);
 
-    var orderedPool = (currentFilter && currentFilter.wrongFocused) ? wrongFocusedOrder(activePool) : shuffle(activePool);
-    var chosenItems = orderedPool.slice(0, randCount + 1); // last one is for the guess question
-    var guessItem = chosenItems[randCount] || orderedPool[0];
-    var randItems = selectPracticeItems(activePool, randCount, guessItem, !!(currentFilter && currentFilter.wrongFocused));
+    var guessItem, randItems;
+    if(currentFilter && currentFilter.includeFavorites){
+      var favoriteTargets = selectFavoriteTargets(activePool, randCount + 1);
+      randItems = favoriteTargets.slice(0, randCount);
+      guessItem = favoriteTargets[randCount];
+    }else{
+      var orderedPool = (currentFilter && currentFilter.wrongFocused) ? wrongFocusedOrder(activePool) : shuffle(activePool);
+      var chosenItems = orderedPool.slice(0, randCount + 1); // last one is for the guess question
+      guessItem = chosenItems[randCount] || orderedPool[0];
+      randItems = selectPracticeItems(activePool, randCount, guessItem, !!(currentFilter && currentFilter.wrongFocused));
+    }
 
     var nSingle = Math.ceil(randCount/2), nMulti = randCount - nSingle;
     var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
@@ -865,6 +966,8 @@
     });
     if(overlapQ){ questions.push(overlapQ); }
     questions.push(buildGuessQuestion(guessItem, allPoolItems));
+    var bonusQ = buildPolarityBonusQuestion(activePool);
+    if(bonusQ){ questions.push(bonusQ); }
     return questions;
   }
 
@@ -883,11 +986,17 @@
 
   function renderQuestion(){
     var q = currentQ();
-    if(q.type !== "overlap"){ markCardPresented(q.item); }
-    document.getElementById("quiz-progress-label").textContent = (session.index+1) + " / " + TOTAL_Q;
-    document.getElementById("quiz-progress-fill").style.width = Math.round(((session.index)/TOTAL_Q)*100) + "%";
+    if(q.type !== "overlap" && q.type !== "polarity"){ markCardPresented(q.item); }
+    document.getElementById("quiz-progress-label").textContent = q.type === "polarity"
+      ? (TOTAL_Q+1) + " / " + TOTAL_Q + " · 보너스"
+      : (session.index+1) + " / " + TOTAL_Q;
+    document.getElementById("quiz-progress-fill").style.width = q.type === "polarity"
+      ? "100%"
+      : Math.round(((session.index)/TOTAL_Q)*100) + "%";
+    document.getElementById("view-quiz").classList.toggle("bonus-mode", q.type === "polarity");
 
     var chancesWrap = document.getElementById("quiz-chances");
+    chancesWrap.style.display = q.type === "polarity" ? "none" : "";
     chancesWrap.innerHTML = "";
     for(var i=0;i<3;i++){
       var dot = document.createElement("span");
@@ -916,6 +1025,14 @@
       frameEl.style.display = "none";
       overlapKw.style.display = "block";
       overlapKw.textContent = "“" + q.keyword + "”";
+    }else if(q.type === "polarity"){
+      imgEl.style.display = "block";
+      imgEl.src = q.item.img;
+      nameEl.style.display = "block";
+      nameEl.textContent = q.item.name;
+      pill.style.display = "inline-block";
+      pill.textContent = q.item.dirLabel;
+      pill.className = "dir-pill " + q.item.dir;
     }else{
       imgEl.style.display = "block";
       imgEl.src = q.item.img;
@@ -931,9 +1048,12 @@
     var gridWrap = document.getElementById("quiz-options-grid");
     singleWrap.innerHTML = ""; multiWrap.innerHTML = ""; gridWrap.innerHTML = "";
     singleWrap.style.display = "none"; multiWrap.style.display = "none"; gridWrap.style.display = "none";
+    document.getElementById("btn-skip-bonus").style.display = q.type === "polarity" ? "flex" : "none";
+    document.getElementById("btn-submit").textContent = q.type === "polarity" ? "확인" : "제출";
 
-    if(q.type === "multi"){
+    if(q.type === "multi" || (q.type === "polarity" && q.multiSelect)){
       document.getElementById("quiz-prompt").textContent = "이 카드에 해당하는 키워드를 모두 고르세요.";
+      if(q.type === "polarity") document.getElementById("quiz-prompt").textContent = "A/B 두 해석의 성격을 모두 고르세요.";
       multiWrap.style.display = "flex";
       q.options.forEach(function(opt){
         var c = document.createElement("button");
@@ -965,9 +1085,11 @@
         gridWrap.appendChild(tile);
       });
     }else{
-      document.getElementById("quiz-prompt").textContent = q.type === "guess"
-        ? "이 카드로 알맞은 것은?"
-        : "이 카드의 올바른 키워드를 하나 고르세요.";
+      document.getElementById("quiz-prompt").textContent = q.type === "polarity"
+        ? "이 카드의 키워드는 긍정·부정·중립 중 어디에 가까울까요?"
+        : q.type === "guess"
+          ? "이 카드로 알맞은 것은?"
+          : "이 카드의 올바른 키워드를 하나 고르세요.";
       singleWrap.style.display = "flex";
       q.options.forEach(function(opt){
         var b = document.createElement("button");
@@ -988,7 +1110,7 @@
   function updateSubmitEnabled(){
     var q = currentQ();
     var btn = document.getElementById("btn-submit");
-    if(q.type === "multi" || q.type === "overlap"){ btn.disabled = q.selected.length === 0; }
+    if(q.type === "multi" || q.type === "overlap" || (q.type === "polarity" && q.multiSelect)){ btn.disabled = q.selected.length === 0; }
     else{ btn.disabled = !q.selected; }
   }
 
@@ -1001,6 +1123,20 @@
 
   function handleSubmit(){
     var q = currentQ();
+    if(q.type === "polarity"){
+      if(q.resolved) return;
+      q.resolved = true;
+      var correct = q.multiSelect ? sameSet(q.selected, q.correctAnswer) : q.selected === q.correctAnswer;
+      if(correct){
+        document.getElementById("btn-submit").disabled = true;
+        document.getElementById("btn-skip-bonus").disabled = true;
+        showToast("정답!", "ok");
+        setTimeout(finishGame, 650);
+      }else{
+        finishGame();
+      }
+      return;
+    }
     var correct;
     if(q.type === "multi"){ correct = sameSet(q.selected, q.correctAnswer); }
     else if(q.type === "overlap"){ correct = sameSet(q.selected, q.correctKeys); }
@@ -1065,7 +1201,7 @@
 
   function advance(){
     session.index++;
-    if(session.index >= TOTAL_Q){ finishGame(); }
+    if(session.index >= session.questions.length){ finishGame(); }
     else{ renderQuestion(); }
   }
 
@@ -1142,12 +1278,14 @@
       }
     }
     if(!item) return;
+    currentCardModalItem = item;
     document.getElementById("card-modal-img").src = item.img;
     document.getElementById("card-modal-name").textContent = item.name;
     var pill = document.getElementById("card-modal-pill");
     pill.textContent = item.dirLabel;
     pill.className = "dir-pill " + item.dir;
     document.getElementById("card-modal-keywords").innerHTML = renderCardKeywords(item);
+    updateCardFavoriteButton();
     document.getElementById("card-modal-overlay").classList.add("is-active");
   }
 
@@ -1993,17 +2131,32 @@
     var anySuit = Object.keys(filterState.suits).some(function(s){ return filterState.suits[s]; });
     document.getElementById("btn-filter-go").disabled = !(anyDir && anySuit);
   }
+  function updateFilterFavoritesButton(){
+    var button = document.getElementById("btn-filter-favorites");
+    if(!button) return;
+    var suits = Object.keys(filterState.suits).filter(function(suit){ return filterState.suits[suit]; });
+    var dirs = Object.keys(filterState.dirs).filter(function(dir){ return filterState.dirs[dir]; });
+    var favoriteKeys = loadFavorites();
+    var count = allPoolItems.filter(function(item){
+      return suits.indexOf(item.suit) !== -1 && dirs.indexOf(item.dir) !== -1 &&
+        favoriteKeys.indexOf(keyOf(item)) !== -1;
+    }).length;
+    button.textContent = "찜 포함 (" + count + ")";
+    button.classList.toggle("is-on", filterState.includeFavorites);
+    button.setAttribute("aria-pressed", filterState.includeFavorites ? "true" : "false");
+  }
   function setQty(n){
     filterState.count = Math.max(MIN_Q, Math.min(MAX_Q, n));
     document.getElementById("qty-value").textContent = filterState.count;
   }
   function goFilter(){
-    filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false };
+    filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false, includeFavorites:false };
     document.querySelectorAll(".filter-dir-btn").forEach(function(btn){ btn.classList.add("is-on"); });
     document.querySelectorAll(".filter-suit-btn").forEach(function(btn){ btn.classList.remove("is-on"); });
     document.getElementById("btn-filter-wrong").classList.remove("is-on");
     setQty(DEFAULT_Q);
     updateFilterGoEnabled();
+    updateFilterFavoritesButton();
     show("view-filter");
   }
 
@@ -2016,6 +2169,7 @@
       filterState.dirs[dir] = !filterState.dirs[dir];
       btn.classList.toggle("is-on", filterState.dirs[dir]);
       updateFilterGoEnabled();
+      updateFilterFavoritesButton();
     });
   });
   document.querySelectorAll(".filter-suit-btn").forEach(function(btn){
@@ -2024,16 +2178,27 @@
       filterState.suits[suit] = !filterState.suits[suit];
       btn.classList.toggle("is-on", filterState.suits[suit]);
       updateFilterGoEnabled();
+      updateFilterFavoritesButton();
     });
   });
   document.getElementById("btn-filter-go").addEventListener("click", function(){
     var dirs = Object.keys(filterState.dirs).filter(function(d){ return filterState.dirs[d]; });
     var suits = Object.keys(filterState.suits).filter(function(s){ return filterState.suits[s]; });
-    startGame({ dirs: dirs, suits: suits, count: filterState.count, wrongFocused: filterState.wrongFocused });
+    startGame({
+      dirs: dirs,
+      suits: suits,
+      count: filterState.count,
+      wrongFocused: filterState.wrongFocused,
+      includeFavorites: filterState.includeFavorites
+    });
   });
   document.getElementById("btn-filter-wrong").addEventListener("click", function(){
     filterState.wrongFocused = !filterState.wrongFocused;
     this.classList.toggle("is-on", filterState.wrongFocused);
+  });
+  document.getElementById("btn-filter-favorites").addEventListener("click", function(){
+    filterState.includeFavorites = !filterState.includeFavorites;
+    updateFilterFavoritesButton();
   });
   document.getElementById("qty-minus5").addEventListener("click", function(){ setQty(filterState.count - 5); });
   document.getElementById("qty-minus1").addEventListener("click", function(){ setQty(filterState.count - 1); });
@@ -2061,6 +2226,9 @@
   });
   document.getElementById("btn-go-dict-home").addEventListener("click", goDict);
   document.getElementById("btn-submit").addEventListener("click", handleSubmit);
+  document.getElementById("btn-skip-bonus").addEventListener("click", function(){
+    if(currentQ().type === "polarity" && !currentQ().resolved) finishGame();
+  });
   document.getElementById("btn-result-home").addEventListener("click", goHome);
   document.getElementById("btn-result-record").addEventListener("click", goRecord);
   document.getElementById("btn-record-home").addEventListener("click", goHome);
@@ -2068,8 +2236,8 @@
   document.getElementById("btn-dict-home").addEventListener("click", goHome);
   document.getElementById("btn-home-reset").addEventListener("click", function(){
     if(removeStoredData(
-      [STORAGE_KEY, CARD_STATS_KEY, EXCLUDED_KEY],
-      "플레이 기록, 카드 학습 통계, 제외 카드 설정을 모두 초기화할까요? 이 작업은 되돌릴 수 없습니다."
+      [STORAGE_KEY, CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY],
+      "플레이 기록, 카드 학습 통계, 제외 및 찜 설정을 모두 초기화할까요? 이 작업은 되돌릴 수 없습니다."
     )){
       renderHome();
     }
@@ -2084,8 +2252,8 @@
   });
   document.getElementById("btn-cards-clear").addEventListener("click", function(){
     if(removeStoredData(
-      [CARD_STATS_KEY, EXCLUDED_KEY],
-      "카드별 학습 통계와 제외 카드 설정을 모두 삭제할까요? 플레이 기록과 TOP 3는 유지됩니다."
+      [CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY],
+      "카드별 학습 통계, 제외 카드 설정, 찜을 모두 삭제할까요? 플레이 기록과 TOP 3는 유지됩니다."
     )){
       renderCards();
     }
@@ -2115,14 +2283,21 @@
   document.getElementById("card-modal-close").addEventListener("click", function(){
     document.getElementById("card-modal-overlay").classList.remove("is-active");
   });
+  document.getElementById("card-modal-favorite").addEventListener("click", function(){
+    if(currentCardModalItem) toggleFavorite(currentCardModalItem);
+    updateCardFavoriteButton();
+  });
   document.getElementById("keyword-modal-close").addEventListener("click", function(){
     document.getElementById("keyword-modal-overlay").classList.remove("is-active");
   });
 
-  fetch("cards.json")
-    .then(function(r){ return r.json(); })
-    .then(function(cards){
-      allCards = cards;
+  Promise.all([
+    fetch("cards.json").then(function(r){ return r.json(); }),
+    fetch("card_polarities.json").then(function(r){ return r.json(); })
+  ])
+    .then(function(data){
+      allCards = data[0];
+      cardPolarityMap = data[1];
       allPoolItems = buildPool(allCards);
       dictNoReverseExtras = buildDictNoReverseExtras(allCards);
       renderHome();
