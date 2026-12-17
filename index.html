@@ -207,6 +207,8 @@
   .wrong-table .sec-title{ font-size:13px; color:var(--text-dim); font-weight:700; }
   .wrong-row{ display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
   .wrong-row .nm{ font-weight:700; font-size:14.5px; }
+  .wrong-row.result-card-link{ width:100%; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .wrong-row.result-card-link:hover{ border-color:var(--accent); }
   .empty-note{ color:var(--text-faint); font-size:13.5px; text-align:center; padding:14px 6px; }
 
   /* ---------- record ---------- */
@@ -1246,9 +1248,17 @@
       title.className = "sec-title"; title.textContent = "틀린 카드 (" + entry.wrong.length + ")";
       wrap.appendChild(title);
       entry.wrong.forEach(function(w){
-        var row = document.createElement("div");
-        row.className = "wrong-row";
+        var normalized = normalizeWrong(w);
+        var isCard = normalized.kind === "card";
+        var row = document.createElement(isCard ? "button" : "div");
+        row.className = "wrong-row" + (isCard ? " result-card-link" : "");
+        if(isCard) row.type = "button";
         row.innerHTML = '<span class="nm">' + escapeHtml(wrongLabel(w)) + '</span>';
+        if(isCard){
+          row.addEventListener("click", function(){
+            openCardModal(normalized.name, normalized.dirLabel);
+          });
+        }
         wrap.appendChild(row);
       });
     }
