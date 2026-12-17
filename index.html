@@ -609,12 +609,34 @@
   function saveCardStats(stats){
     try{ localStorage.setItem(CARD_STATS_KEY, JSON.stringify(stats)); }catch(e){}
   }
+  function getOrCreateCardStat(stats, item){
+    var k = keyOf(item);
+    if(!stats[k]){
+      stats[k] = { cardId:item.cardId, name:item.name, dir:item.dir, dirLabel:item.dirLabel, seen:0, missed:0 };
+    }
+    return stats[k];
+  }
+  function markCardPresented(item){
+    var stats = loadCardStats();
+    getOrCreateCardStat(stats, item).lastPresentedAt = Date.now();
+    saveCardStats(stats);
+  }
   function recordCardStat(item, missed){
     var stats = loadCardStats();
-    var k = keyOf(item);
-    if(!stats[k]){ stats[k] = { cardId:item.cardId, name:item.name, dir:item.dir, dirLabel:item.dirLabel, seen:0, missed:0 }; }
-    stats[k].seen++;
-    if(missed) stats[k].missed++;
+    var stat = getOrCreateCardStat(stats, item);
+    var now = Date.now();
+    stat.seen++;
+    stat.lastPresentedAt = now;
+    if(missed){
+      stat.missed++;
+      stat.correctStreak = 0;
+      stat.nextReviewAt = now;
+    }else{
+      stat.correctStreak = (stat.correctStreak || 0) + 1;
+      var reviewDays = [1,3,7,14];
+      var interval = reviewDays[Math.min(stat.correctStreak - 1, reviewDays.length - 1)];
+      stat.nextReviewAt = now + interval * 24 * 60 * 60 * 1000;
+    }
     saveCardStats(stats);
   }
   function loadExcluded(){
@@ -759,6 +781,71 @@
     return withMiss.concat(rest);
   }
 
+  function selectPracticeItems(pool, count, excludedItem, wrongFocused){
+    if(count <= 0) return [];
+    var stats = loadCardStats();
+    var candidates = pool.filter(function(item){ return item !== excludedItem; });
+    var unseen = candidates.filter(function(item){
+      var stat = stats[keyOf(item)];
+      return !stat || (!stat.lastPresentedAt && !stat.seen);
+    });
+    var now = Date.now();
+    var due = candidates.filter(function(item){
+      var stat = stats[keyOf(item)];
+      if(!stat || (!stat.lastPresentedAt && !stat.seen)) return false;
+      if(stat.nextReviewAt) return stat.nextReviewAt <= now;
+      return stat.missed > 0;
+    });
+    due.sort(function(a,b){
+      var statA = stats[keyOf(a)], statB = stats[keyOf(b)];
+      if(wrongFocused){
+        var missedOrder = (statB.missed || 0) - (statA.missed || 0);
+        if(missedOrder) return missedOrder;
+      }
+      var dueA = statA.nextReviewAt || 0, dueB = statB.nextReviewAt || 0;
+      if(dueA !== dueB) return dueA - dueB;
+      return (statA.lastPresentedAt || 0) - (statB.lastPresentedAt || 0);
+    });
+
+    var reviewLimit = 0;
+    if(unseen.length === 0){
+      reviewLimit = Math.min(count, due.length);
+    }else if(count > 1){
+      reviewLimit = Math.min(due.length, count - 1, Math.max(1, Math.floor(count * 0.3)));
+    }
+    var selected = due.slice(0, reviewLimit);
+    var selectedKeys = {};
+    selected.forEach(function(item){ selectedKeys[keyOf(item)] = true; });
+    var dueKeys = {};
+    due.forEach(function(item){ dueKeys[keyOf(item)] = true; });
+
+    function oldestFirst(items){
+      return shuffle(items).map(function(item, index){ return { item:item, index:index }; })
+        .sort(function(a,b){
+          var statA = stats[keyOf(a.item)], statB = stats[keyOf(b.item)];
+          var timeOrder = ((statA && statA.lastPresentedAt) || 0) - ((statB && statB.lastPresentedAt) || 0);
+          return timeOrder || a.index - b.index;
+        }).map(function(entry){ return entry.item; });
+    }
+    function addItems(items){
+      for(var i=0;i<items.length && selected.length<count;i++){
+        var item = items[i], k = keyOf(item);
+        if(!selectedKeys[k]){
+          selected.push(item);
+          selectedKeys[k] = true;
+        }
+      }
+    }
+
+    addItems(oldestFirst(unseen));
+    addItems(oldestFirst(candidates.filter(function(item){
+      return !selectedKeys[keyOf(item)] && !dueKeys[keyOf(item)];
+    })));
+    addItems(oldestFirst(due.filter(function(item){ return !selectedKeys[keyOf(item)]; })));
+    addItems(oldestFirst(candidates.filter(function(item){ return !selectedKeys[keyOf(item)]; })));
+    return selected;
+  }
+
   function buildQuestions(){
     var activePool = getActivePool();
     var overlapQ = TOTAL_Q >= 3 ? buildOverlapQuestion(activePool) : null;
@@ -767,8 +854,8 @@
 
     var orderedPool = (currentFilter && currentFilter.wrongFocused) ? wrongFocusedOrder(activePool) : shuffle(activePool);
     var chosenItems = orderedPool.slice(0, randCount + 1); // last one is for the guess question
-    var randItems = chosenItems.slice(0, randCount);
     var guessItem = chosenItems[randCount] || orderedPool[0];
+    var randItems = selectPracticeItems(activePool, randCount, guessItem, !!(currentFilter && currentFilter.wrongFocused));
 
     var nSingle = Math.ceil(randCount/2), nMulti = randCount - nSingle;
     var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
@@ -796,6 +883,7 @@
 
   function renderQuestion(){
     var q = currentQ();
+    if(q.type !== "overlap"){ markCardPresented(q.item); }
     document.getElementById("quiz-progress-label").textContent = (session.index+1) + " / " + TOTAL_Q;
     document.getElementById("quiz-progress-fill").style.width = Math.round(((session.index)/TOTAL_Q)*100) + "%";
 
