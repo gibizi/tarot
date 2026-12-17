@@ -75,7 +75,7 @@
   .btn-destructive{ color:var(--danger); border-color:rgba(226,86,107,.38); background:transparent; }
 
   /* ---------- home ---------- */
-  #view-home{ justify-content:center; text-align:center; gap:16px; }
+  #view-home{ position:relative; justify-content:center; text-align:center; gap:16px; }
   .home-art{ position:relative; height:90px; display:flex; align-items:center; justify-content:center; }
   .home-art img{ position:absolute; width:76px; border-radius:8px; opacity:.5; filter:saturate(.7); box-shadow:0 20px 40px -14px rgba(0,0,0,.6); }
   .home-art img:nth-child(1){ transform:rotate(-16deg) translateX(-58px); opacity:.35; }
@@ -89,7 +89,7 @@
   .stat-pill b{ display:block; font-size:18px; color:var(--text); font-family:var(--font-display); margin-top:2px; }
   .home-actions{ display:flex; flex-direction:column; gap:8px; padding:0 4px; }
   .home-actions-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .home-reset-btn{ width:100%; font-size:13px; }
+  .home-reset-btn{ position:absolute; top:12px; left:18px; z-index:1; width:auto; padding:6px 10px; font-size:12px; }
   .record-head-actions{ display:flex; align-items:center; gap:6px; }
   .filter-sec-label{ font-size:13px; color:var(--text-dim); font-weight:700; margin-bottom:6px; }
   .dir-toggle-row{ display:flex; gap:8px; }
@@ -284,6 +284,7 @@
 
   <!-- ===================== HOME ===================== -->
   <section class="view is-active" id="view-home">
+    <button class="btn btn-ghost btn-small btn-destructive home-reset-btn" id="btn-home-reset">초기화</button>
     <div class="home-art">
       <img src="thumbs/moon.jpg" alt="">
       <img src="thumbs/highpriestess.jpg" alt="">
@@ -303,7 +304,6 @@
         <button class="btn btn-ghost" id="btn-go-cards-home">카드 관리</button>
         <button class="btn btn-ghost" id="btn-go-spread-home" style="grid-column:1 / -1;">스프레드</button>
       </div>
-      <button class="btn btn-ghost btn-small btn-destructive home-reset-btn" id="btn-home-reset">초기화</button>
     </div>
   </section>
 
