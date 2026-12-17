@@ -187,13 +187,16 @@
   .modal-box .answer{ font-family:var(--font-display); font-size:19px; line-height:1.5; }
   .modal-box .answer b{ color:var(--accent); }
   .card-modal-box{ max-height:90vh; overflow-y:auto; position:relative; }
-  .card-flip-btn{ position:absolute; top:12px; left:14px; width:36px; height:36px; padding:0; border:0; background:transparent; color:var(--text-dim); font-size:24px; line-height:1; cursor:pointer; }
-  .card-flip-btn:hover{ color:var(--text); }
-  .card-favorite-btn{ position:absolute; top:12px; right:14px; width:36px; height:36px; padding:0; border:0; background:transparent; color:var(--text-dim); font-size:30px; line-height:1; cursor:pointer; }
+  .card-flip-btn,.card-favorite-btn{ position:absolute; top:10px; display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--text-dim); cursor:pointer; transition:color .15s, background .15s; }
+  .card-flip-btn{ left:10px; }
+  .card-flip-btn svg{ display:block; width:30px; height:30px; }
+  .card-favorite-btn{ right:10px; font-size:30px; line-height:1; }
+  .card-flip-btn:hover,.card-favorite-btn:hover{ color:var(--accent); background:var(--surface-2); }
   .card-favorite-btn.is-favorite{ color:var(--accent); }
-  .card-polarity{ width:100%; padding:10px 12px; border-radius:12px; background:var(--surface-2); display:flex; flex-direction:column; gap:8px; }
+  .card-polarity{ width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); display:flex; flex-direction:column; gap:6px; text-align:left; }
   .strength-info{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .card-polarity > .strength-info{ justify-content:center; }
+  .card-polarity > .strength-info{ justify-content:flex-start; }
+  .card-polarity-keywords{ font-size:14px; line-height:1.6; }
   .strength-polarity{ padding:2px 7px; border-radius:999px; font-size:11px; font-weight:800; }
   .strength-polarity.negative{ background:var(--danger-soft); color:var(--danger); }
   .strength-polarity.neutral{ background:var(--surface); color:var(--text-dim); }
@@ -211,7 +214,7 @@
   .ab-label{ display:flex; width:26px; height:26px; align-items:center; justify-content:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:900; }
   .ab-row-content{ display:flex; flex-direction:column; gap:6px; min-width:0; }
   .ab-keywords{ font-size:14px; line-height:1.6; }
-  .ab-common{ padding:10px 12px; border-radius:12px; background:var(--surface-2); color:var(--text-dim); font-size:13px; line-height:1.6; text-align:left; }
+  .ab-common{ padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); font-size:14px; line-height:1.6; text-align:left; }
   .ab-common b{ color:var(--text); }
   .ab-unrated{ color:var(--text-dim); font-size:11px; }
   .modal-user-answer-toggle{ align-self:center; font-size:12px; }
@@ -503,7 +506,14 @@
   <!-- ===================== CARD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="card-modal-overlay">
     <div class="modal-box card-modal-box">
-      <button type="button" class="card-flip-btn" id="card-modal-flip" aria-label="정방향과 역방향 바꾸기" title="방향 뒤집기">🔄</button>
+      <button type="button" class="card-flip-btn" id="card-modal-flip" aria-label="정방향과 역방향 바꾸기" title="방향 뒤집기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 4A8 8 0 0 1 17.66 17.66"/>
+          <path d="m19.99 16.88-2.33.78.78-2.33"/>
+          <path d="M12 20A8 8 0 0 1 6.34 6.34"/>
+          <path d="m4.01 7.12 2.33-.78-.78 2.33"/>
+        </svg>
+      </button>
       <button type="button" class="card-favorite-btn" id="card-modal-favorite" aria-label="찜하기" aria-pressed="false" title="찜하기">☆</button>
       <img class="card-detail-img" id="card-modal-img" src="" alt="카드 이미지">
       <div class="card-name" id="card-modal-name"></div>
@@ -1364,24 +1374,31 @@
   }
 
   function renderCardPolarity(item){
+    if(A_OR_B_INTERPRETATIONS[keyOf(item)]) return "";
     var cardStrengths = cardStrengthMap[item.cardId];
     var score = cardStrengths && cardStrengths[item.dir];
     if(score && score.branches) return "";
-    if(score && score.notApplicable){
-      return '<div class="card-polarity"><div class="card-polarity-note">해당 없음</div></div>';
-    }
-    if(!score){
-      return '<div class="card-polarity"><div class="card-polarity-note">분류 정보 없음</div></div>';
-    }
     var note = "";
-    if(score.facet){
+    var strengthInfo = "";
+    if(score && score.notApplicable){
+      note = "해당 없음";
+    }else if(!score){
+      note = "분류 정보 없음";
+    }else{
+      strengthInfo = renderStrengthInfo(score);
+    }
+    if(score && score.facet){
       var labels = { negative:"부정", neutral:"중립", positive:"긍정" };
       note = labels[score.facet] + " 요소도 함께 존재";
-    }else if(score.ambivalent){
+    }else if(score && score.ambivalent){
       note = "양가적인 해석";
     }
-    return '<div class="card-polarity">' + renderStrengthInfo(score) +
-      (note ? '<div class="card-polarity-note">' + note + '</div>' : '') + '</div>';
+    var keywords = item.tokens.length
+      ? item.tokens.map(function(token){ return escapeHtml(token); }).join(", ")
+      : "이 카드는 역방향 의미가 따로 없습니다.";
+    return '<div class="card-polarity">' + strengthInfo +
+      (note ? '<div class="card-polarity-note">' + note + '</div>' : '') +
+      '<div class="card-polarity-keywords">' + keywords + '</div></div>';
   }
 
   function openCardModal(name, dirLabel){
@@ -1404,7 +1421,9 @@
     var polarityPanel = document.getElementById("card-modal-polarity");
     polarityPanel.innerHTML = renderCardPolarity(item);
     polarityPanel.style.display = polarityPanel.innerHTML ? "" : "none";
-    document.getElementById("card-modal-keywords").innerHTML = renderCardKeywords(item);
+    var keywordsPanel = document.getElementById("card-modal-keywords");
+    keywordsPanel.innerHTML = renderCardKeywords(item);
+    keywordsPanel.style.display = polarityPanel.innerHTML ? "none" : "";
     updateCardFavoriteButton();
     document.getElementById("card-modal-overlay").classList.add("is-active");
   }
@@ -1486,11 +1505,7 @@
 
   function renderCardKeywords(item){
     var interpretation = A_OR_B_INTERPRETATIONS[keyOf(item)];
-    if(!interpretation){
-      return item.tokens.length
-        ? item.tokens.map(function(t){ return escapeHtml(t); }).join(", ")
-        : "이 카드는 역방향 의미가 따로 없습니다.";
-    }
+    if(!interpretation) return "";
 
     var cardStrengths = cardStrengthMap[item.cardId];
     var score = cardStrengths && cardStrengths[item.dir];
