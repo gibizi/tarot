@@ -971,7 +971,7 @@
       return typesForRand[idx] === "single" ? buildSingleQuestion(item, allPoolItems) : buildMultiQuestion(item, allPoolItems);
     });
     if(overlapQ){ questions.push(overlapQ); }
-    questions.push(buildGuessQuestion(guessItem, allPoolItems));
+    questions.push(buildGuessQuestion(guessItem, activePool));
     var bonusQ = buildPolarityBonusQuestion(activePool);
     if(bonusQ){ questions.push(bonusQ); }
     return questions;
