@@ -95,6 +95,8 @@
   .dir-toggle-row{ display:flex; gap:8px; }
   .toggle-btn.is-on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
   .suit-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .filter-practice-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .filter-practice-row .toggle-btn{ min-width:0; padding:10px 6px; font-size:13px; }
   .qty-row{ display:flex; align-items:center; gap:6px; }
   .qty-btn{ width:auto; flex:0 0 auto; padding:10px 12px; font-size:13px; }
   .qty-value{ flex:1; text-align:center; font-family:var(--font-display); font-size:22px; }
@@ -112,7 +114,7 @@
   #view-quiz{ gap:6px; padding:10px 18px 0; }
   .card-stage{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:2px 0 0; }
   .card-frame{ position:relative; border-radius:16px; padding:4px; background:var(--surface); border:1px solid var(--border); box-shadow:0 18px 40px -20px rgba(0,0,0,.65); }
-  .card-frame img{ display:block; width:132px; border-radius:11px; }
+  .card-frame img{ display:block; width:min(104px, 15vh); border-radius:11px; }
   .card-frame.shake{ animation:shake .42s ease; }
   @keyframes shake{
     10%,90%{ transform:translateX(-1px); }
@@ -129,7 +131,7 @@
 
   .options-grid{ display:grid; grid-template-columns:repeat(3, auto); gap:8px; justify-content:center; }
   .grid-tile{ position:relative; border-radius:8px; overflow:hidden; border:2px solid var(--border); cursor:pointer; line-height:0; }
-  .grid-tile img{ display:block; height:min(132px, 22vh); width:auto; }
+  .grid-tile img{ display:block; height:min(96px, 14vh); width:auto; }
   .grid-tile::after{ content:""; position:absolute; inset:0; background:rgba(202,161,77,0.5); opacity:0; transition:opacity .15s ease; }
   .grid-tile.selected{ border-color:var(--accent); }
   .grid-tile.selected::after{ opacity:1; }
@@ -141,6 +143,26 @@
   .kw-tile .kw-label{ font-size:11px; color:var(--text-dim); text-align:center; line-height:1.3; width:100%; max-width:100%; overflow-wrap:anywhere; word-break:break-all; }
 
   .question-prompt{ font-size:13px; color:var(--text-dim); text-align:center; padding:0 6px; }
+  .category-game-view{ padding:10px 14px 14px; gap:8px; }
+  .category-game-category{ text-align:center; font-size:26px; line-height:1.2; color:var(--accent); }
+  .category-game-description{ padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13px; line-height:1.45; white-space:pre-line; }
+  .category-game-options{ display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px 14px; }
+  .category-game-choice{ appearance:none; display:flex; align-items:center; justify-content:center; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--text); cursor:pointer; }
+  .category-game-choice:hover:not(:disabled) img{ filter:brightness(1.08); }
+  .category-game-choice:focus-visible img{ outline:2px solid var(--accent); outline-offset:3px; }
+  .category-game-choice.selected img{ outline:2px solid var(--accent); outline-offset:3px; }
+  .category-game-choice:disabled{ opacity:.45; cursor:default; }
+  .category-game-choice img{ display:block; width:min(58px, 15vw); max-height:min(14vh, 88px); object-fit:contain; border-radius:5px; }
+  .category-game-slots{ display:grid; justify-content:center; gap:10px; }
+  .category-game-slot{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:64px; padding:2px; text-align:center; }
+  .category-game-slot-label{ color:var(--accent); font-size:11px; font-weight:800; }
+  .category-game-slot-empty{ color:var(--text-faint); font-size:11px; }
+  .category-game-slot img{ width:auto; max-width:38px; max-height:56px; object-fit:contain; border-radius:4px; }
+  .category-game-controls{ display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:auto; }
+  .category-game-controls[hidden]{ display:none; }
+  .category-game-controls .btn{ font-size:14px; padding:9px 8px; }
+  .category-game-view .toast{ position:fixed; }
+  #category-feedback-user-answer-text{ white-space:pre-line; }
 
   /* ---------- options ---------- */
   .options-single{ display:flex; flex-direction:column; gap:6px; padding-bottom:96px; }
@@ -221,7 +243,7 @@
   .modal-user-answer[hidden]{ display:none; }
   .modal-user-answer{ padding:9px 11px; border-radius:10px; background:var(--bg); text-align:left; }
   .modal-user-answer-text{ margin-top:3px; color:var(--text-dim); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
-  .card-detail-img{ width:140px; border-radius:11px; margin:0 auto; display:block; }
+  .card-detail-img{ width:min(108px, 15vh); border-radius:11px; margin:0 auto; display:block; }
 
   /* ---------- result ---------- */
   .result-score{ text-align:center; padding:18px 0 6px; }
@@ -280,7 +302,7 @@
   .spread-modal-actions .btn{ flex:1; }
   .spread-diagram-wrap{ position:relative; }
   .spread-draw-pin{ position:absolute; cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  .spread-draw-pin img{ width:100%; display:block; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,.45); border:2px solid var(--surface); pointer-events:none; }
+  .spread-draw-pin img{ width:100%; max-height:17vh; display:block; object-fit:contain; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,.45); border:2px solid var(--surface); pointer-events:none; }
   .spread-draw-pin .pin-badge{ position:absolute; top:-4px; left:-4px; width:18px; height:18px; border-radius:5px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:2; }
   .spread-draw-pin .pin-caption{ position:absolute; left:0; right:0; bottom:2px; background:rgba(10,8,20,.78); color:#fff; font-size:9.5px; line-height:1.15; padding:2px 2px; text-align:center; border-radius:0 0 4px 4px; pointer-events:none; overflow:hidden; }
   .spread-draw-pin.is-pressed img{ outline:2px solid var(--accent); }
@@ -305,7 +327,7 @@
   .dict-initial-row .btn{ padding:8px 2px; font-size:14px; }
   .dict-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding:2px 2px 8px; }
   .dict-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
-  .dict-tile img{ display:block; width:100%; border-radius:8px; }
+  .dict-tile img{ display:block; width:100%; height:min(82px, 12vh); object-fit:contain; border-radius:8px; }
   .dict-tile .dict-label{ font-size:10.5px; color:var(--text-dim); text-align:center; line-height:1.3; }
   .memory-gauge{ width:100%; display:flex; flex-direction:column; gap:3px; }
   .memory-gauge-head{ display:flex; justify-content:space-between; align-items:center; font-size:9.5px; color:var(--text-dim); }
@@ -313,7 +335,7 @@
   .memory-gauge-track{ width:100%; height:5px; border-radius:999px; overflow:hidden; background:var(--border); }
   .memory-gauge-fill{ height:100%; border-radius:999px; background:linear-gradient(90deg,var(--violet),var(--accent)); transition:width .25s ease; }
   .card-memory-gauge{ width:100%; max-width:260px; margin:0 auto; }
-  .match-card-tile{ width:82px; border:2px solid var(--border); border-radius:10px; overflow:hidden; cursor:pointer; background:var(--surface); line-height:0; }
+  .match-card-tile{ width:62px; border:2px solid var(--border); border-radius:8px; overflow:hidden; cursor:pointer; background:var(--surface); line-height:0; }
   .match-card-tile img{ display:block; width:100%; }
   .match-card-tile.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
   .match-card-tile.matched{ border-color:var(--success); opacity:.55; pointer-events:none; }
@@ -322,13 +344,17 @@
   .match-keyword.selected{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
   .match-keyword.matched{ border-color:var(--success); color:var(--success); opacity:.55; pointer-events:none; }
   .match-keyword.wrong-flash{ border-color:var(--danger); color:var(--danger); }
-  .match-layout{ display:none; grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr); gap:12px; align-items:start; width:100%; padding:8px 0 96px; }
+  .match-layout{ display:none; grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr); gap:8px; align-items:start; width:100%; padding:6px 0 80px; }
   .match-layout.is-active{ display:grid; }
-  .match-card-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,82px)); gap:10px; justify-content:center; align-content:start; }
-  .match-keyword-list{ display:flex; flex-direction:column; gap:8px; }
-  .match-keyword-list .match-keyword{ width:100%; min-height:52px; }
+  .match-card-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,62px)); gap:6px; justify-content:center; align-content:start; }
+  .match-keyword-list{ display:flex; flex-direction:column; gap:5px; }
+  .match-keyword-list .match-keyword{ width:100%; min-height:42px; padding:6px 8px; font-size:12px; }
   #dict-favorites-actions{ justify-content:flex-start; }
   .dict-keyword-wrap{ display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; }
+  .keyword-modal-box{ position:relative; }
+  .keyword-modal-favorite{ z-index:1; }
+  .keyword-modal-favorite.is-favorite{ color:var(--accent); }
+  .srow-wrong-link{ border:0; padding:0; background:transparent; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
 </style>
 </head>
 <body>
@@ -350,7 +376,7 @@
     <div class="home-actions">
       <button class="btn btn-primary" id="btn-start">시작하기</button>
       <div class="home-actions-grid">
-        <button class="btn btn-ghost" id="btn-random-play">랜덤 플레이</button>
+        <button class="btn btn-ghost" id="btn-category-game-home">분야 챌린지</button>
         <button class="btn btn-ghost" id="btn-go-dict-home">사전</button>
         <button class="btn btn-ghost" id="btn-go-record-home">오답 기록</button>
         <button class="btn btn-ghost" id="btn-go-cards-home">카드 관리</button>
@@ -406,6 +432,53 @@
       <button class="btn btn-ghost" id="btn-result-record">오답 기록</button>
     </div>
   </section>
+
+  <!-- ===================== CATEGORY GAME ===================== -->
+  <section class="view category-game-view" id="view-category-game">
+    <div class="quiz-top">
+      <button type="button" class="btn btn-ghost btn-small" id="btn-category-game-back">← 홈</button>
+      <span class="progress-label" id="category-game-progress">자료 준비 중</span>
+      <span class="progress-label" id="category-game-score">0점</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="category-game-progress-fill" style="width:0%"></div></div>
+    <h2 class="category-game-category" id="category-game-category" hidden></h2>
+    <p class="question-prompt" id="category-game-prompt"></p>
+    <div class="category-game-description" id="category-game-description" hidden></div>
+    <div class="category-game-options" id="category-game-options"></div>
+    <div class="category-game-slots" id="category-game-slots"></div>
+    <div class="category-game-controls" id="category-game-controls" hidden>
+      <button type="button" class="btn btn-ghost" id="category-game-clear">선택 초기화</button>
+      <button type="button" class="btn btn-primary" id="category-game-submit" disabled>정답 확인</button>
+    </div>
+    <p class="empty-note" id="category-game-load-status" aria-live="polite"></p>
+    <button type="button" class="btn btn-ghost" id="category-game-retry" style="display:none;">자료 다시 불러오기</button>
+    <div class="toast" id="category-game-toast" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="view-category-result">
+    <h2 style="text-align:center;">분야 챌린지 결과</h2>
+    <div class="result-score">
+      <span class="num" id="category-result-score">0</span><span class="den"> / 10</span>
+      <div class="caption" id="category-result-caption"></div>
+    </div>
+    <p class="home-sub">이 결과는 이번 플레이에서만 표시되며 오답 기록이나 카드 관리에 저장되지 않습니다.</p>
+    <div class="home-actions" style="margin-top:auto;">
+      <button type="button" class="btn btn-primary" id="btn-category-replay">다시 플레이</button>
+      <button type="button" class="btn btn-ghost" id="btn-category-result-home">홈으로</button>
+    </div>
+  </section>
+
+  <div class="modal-overlay" id="category-feedback-overlay" role="dialog" aria-modal="true" aria-labelledby="category-feedback-status">
+    <div class="modal-box">
+      <div class="tag" id="category-feedback-status">틀렸습니다</div>
+      <div class="answer" id="category-feedback-answer"></div>
+      <button type="button" class="btn btn-primary" id="category-feedback-confirm">확인</button>
+      <button type="button" class="btn btn-ghost modal-user-answer-toggle" id="category-feedback-answer-toggle" aria-expanded="true" aria-controls="category-feedback-user-answer">내가 적은 답</button>
+      <div class="modal-user-answer" id="category-feedback-user-answer">
+        <div class="modal-user-answer-text" id="category-feedback-user-answer-text"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================== RECORD ===================== -->
   <section class="view" id="view-record">
@@ -505,9 +578,12 @@
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus1">+1</button>
         <button type="button" class="btn btn-ghost qty-btn" id="qty-plus5">+5</button>
       </div>
-      <button type="button" class="btn toggle-btn" id="btn-filter-wrong" style="margin-top:16px;">오답 위주로</button>
-      <button type="button" class="btn toggle-btn" id="btn-filter-favorites" style="margin-top:8px;" aria-pressed="false">찜 포함 (0)</button>
+      <div class="filter-practice-row">
+        <button type="button" class="btn toggle-btn" id="btn-filter-wrong" aria-pressed="false">오답 위주로</button>
+        <button type="button" class="btn toggle-btn" id="btn-filter-favorites" aria-pressed="false">찜 우선 (0)</button>
+      </div>
     </div>
+    <button type="button" class="btn btn-ghost" id="btn-filter-random">랜덤 바로 시작</button>
     <button class="btn btn-primary" id="btn-filter-go" style="margin-top:auto;" disabled>시작</button>
   </section>
 
@@ -547,7 +623,8 @@
 
   <!-- ===================== KEYWORD DETAIL MODAL ===================== -->
   <div class="modal-overlay" id="keyword-modal-overlay">
-    <div class="modal-box">
+    <div class="modal-box keyword-modal-box">
+      <button type="button" class="card-favorite-btn keyword-modal-favorite" id="keyword-modal-favorite" aria-label="키워드 찜하기" aria-pressed="false" title="키워드 찜하기">☆</button>
       <div class="answer" id="keyword-modal-title"></div>
       <div class="options-grid" id="keyword-modal-grid" style="max-height:52vh; overflow-y:auto; overflow-x:hidden;"></div>
       <button class="btn btn-primary" id="keyword-modal-close">닫기</button>
@@ -581,6 +658,7 @@
   var CARD_STATS_KEY = "tarotMemoryGameCardStats_v1";
   var EXCLUDED_KEY = "tarotMemoryGameExcluded_v1";
   var FAVORITES_KEY = "tarotMemoryGameFavorites_v1";
+  var KEYWORD_FAVORITES_KEY = "tarotMemoryGameKeywordFavorites_v1";
   var TOTAL_Q = 10; // current session's question count (reset per game in startGame)
   var DEFAULT_Q = 10, MIN_Q = 5, MAX_Q = 40;
   var MASTER_MIN_SEEN = 2;
@@ -591,8 +669,13 @@
   var cardStrengthMap = {};
   var session = null; // current in-progress game
   var currentCardModalItem = null;
+  var currentKeywordModalKeyword = null;
   var currentFilter = null; // { suits:[...], dirs:[...], count:n } or null = no filter
   var filterState = { dirs:{up:true, down:true}, suits:{}, count: DEFAULT_Q, wrongFocused:false, includeFavorites:false };
+  var categoryGameData = null;
+  var categoryGameDataPromise = null;
+  var categoryGameSession = null;
+  var CATEGORY_GAME_CATEGORIES = ["연애·애정", "일·진로·학업", "금전·사업", "대인관계", "선택·전반적 흐름"];
 
   function keyOf(item){ return item.cardId + "|" + item.dir; }
 
@@ -699,7 +782,7 @@
   function renderMemoryGauge(item, inModal){
     var value = getMemoryGauge(item);
     return '<div class="memory-gauge' + (inModal ? ' card-memory-gauge' : '') + '">' +
-      '<div class="memory-gauge-head"><span>기억 게이지</span><b>' + value + '/100</b></div>' +
+      '<div class="memory-gauge-head"><span>기억력</span><b>' + value + '/100</b></div>' +
       '<div class="memory-gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + value + '">' +
       '<div class="memory-gauge-fill" style="width:' + value + '%"></div></div></div>';
   }
@@ -758,6 +841,45 @@
       window.alert("찜 카드를 저장하지 못했습니다: " + error.message);
       return false;
     }
+  }
+  function loadKeywordFavorites(){
+    try{
+      var raw = localStorage.getItem(KEYWORD_FAVORITES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(function(keyword){ return typeof keyword === "string"; }) : [];
+    }catch(e){ return []; }
+  }
+  function saveKeywordFavorites(list){
+    try{
+      localStorage.setItem(KEYWORD_FAVORITES_KEY, JSON.stringify(list));
+      return true;
+    }catch(error){
+      window.alert("찜 키워드를 저장하지 못했습니다: " + error.message);
+      return false;
+    }
+  }
+  function toggleKeywordFavorite(keyword){
+    var favorites = loadKeywordFavorites();
+    var index = favorites.indexOf(keyword);
+    if(index === -1) favorites.push(keyword);
+    else favorites.splice(index, 1);
+    if(saveKeywordFavorites(favorites)){
+      updateFilterFavoritesButton();
+      updateDictFavoritesButton();
+      updateKeywordFavoriteButton();
+      return index === -1;
+    }
+    return index === -1;
+  }
+  function updateKeywordFavoriteButton(){
+    var button = document.getElementById("keyword-modal-favorite");
+    if(!button || !currentKeywordModalKeyword) return;
+    var isFavorite = loadKeywordFavorites().indexOf(currentKeywordModalKeyword) !== -1;
+    button.textContent = isFavorite ? "★" : "☆";
+    button.classList.toggle("is-favorite", isFavorite);
+    button.setAttribute("aria-pressed", isFavorite ? "true" : "false");
+    button.setAttribute("aria-label", isFavorite ? "키워드 찜 해제" : "키워드 찜하기");
+    button.title = isFavorite ? "키워드 찜 해제" : "키워드 찜하기";
   }
   function updateCardFavoriteButton(){
     var button = document.getElementById("card-modal-favorite");
@@ -989,9 +1111,13 @@
   function selectFavoriteTargets(pool, count){
     var favorites = {};
     loadFavorites().forEach(function(key){ favorites[key] = true; });
+    var favoriteKeywords = loadKeywordFavorites();
     var favoriteItems = [], otherItems = [];
     pool.forEach(function(item){
-      (favorites[keyOf(item)] ? favoriteItems : otherItems).push(item);
+      var hasFavoriteKeyword = item.tokens.some(function(token){
+        return favoriteKeywords.indexOf(token) !== -1;
+      });
+      (favorites[keyOf(item)] || hasFavoriteKeyword ? favoriteItems : otherItems).push(item);
     });
     var stats = loadCardStats();
     var selected = prioritizeCards(favoriteItems, stats).slice(0, count);
@@ -1027,7 +1153,10 @@
     if(usablePool.length < 4){
       usablePool = allPoolItems.filter(function(item){ return (item.tokens || []).length > 0; });
     }
-    var items = shuffle(usablePool).slice(0, 4);
+    var matchPool = currentFilter && currentFilter.includeFavorites
+      ? selectFavoriteTargets(usablePool, usablePool.length)
+      : shuffle(usablePool);
+    var items = matchPool.slice(0, 6);
     var usedKeywords = {};
     var pairs = items.map(function(item){
       var candidates = shuffle(uniq(item.tokens || [])).filter(function(token){
@@ -1106,6 +1235,467 @@
     return questions;
   }
 
+  // ---------- category interpretation game (session-only; never records card stats or history) ----------
+  function readMarkdownTable(markdown, heading, columnCount){
+    var headingIndex = markdown.indexOf(heading);
+    if(headingIndex === -1) throw new Error("자료에서 표 제목을 찾지 못했습니다: " + heading);
+    var nextHeadingIndex = markdown.indexOf("\n## ", headingIndex + heading.length);
+    var section = nextHeadingIndex === -1 ? markdown.slice(headingIndex) : markdown.slice(headingIndex, nextHeadingIndex);
+    var rows = section.split(/\r?\n/).filter(function(line){
+      return line.charAt(0) === "|";
+    }).map(function(line){
+      return line.slice(1, -1).split("|").map(function(cell){ return cell.trim(); });
+    }).filter(function(cells){
+      return !cells.every(function(cell){ return /^:?-+:?$/.test(cell); });
+    });
+    if(rows.length !== 79 || rows[0].length !== columnCount){
+      throw new Error("자료 표의 카드 수나 열 구성이 올바르지 않습니다: " + heading);
+    }
+    return rows.slice(1);
+  }
+
+  function normalizeCategoryCardName(name){
+    return name.replace(/^\d+\.\s*/, "").trim();
+  }
+
+  function cleanCareerDescription(text){
+    return text.replace(/<br\s*\/?>/gi, "\n")
+      .replace(/\*\*/g, "")
+      .replace(/`([^`]+)`/g, "$1")
+      .trim();
+  }
+
+  function parseCategoryGameData(scoreMarkdown, careerMarkdown){
+    var scores = { up:{}, down:{} };
+    var career = { up:{}, down:{} };
+    [
+      { dir:"up", heading:"## 정방향 점수표" },
+      { dir:"down", heading:"## 역방향 점수표" }
+    ].forEach(function(table){
+      readMarkdownTable(scoreMarkdown, table.heading, 6).forEach(function(row){
+        var name = normalizeCategoryCardName(row[0]);
+        var values = row.slice(1).map(function(value){ return Number(value); });
+        if(!name || values.some(function(value){ return !isFinite(value) || Math.floor(value) !== value || value < -5 || value > 5; })){
+          throw new Error("카테고리 점수 자료에 잘못된 값이 있습니다: " + row[0]);
+        }
+        if(scores[table.dir][name]) throw new Error("중복 카드 점수 자료가 있습니다: " + name);
+        scores[table.dir][name] = values;
+      });
+    });
+    [
+      { dir:"up", heading:"## 78장 정방향 직업 탐색표" },
+      { dir:"down", heading:"## 78장 역방향 직업 탐색표" }
+    ].forEach(function(table){
+      readMarkdownTable(careerMarkdown, table.heading, 4).forEach(function(row){
+        var name = normalizeCategoryCardName(row[0]);
+        if(!name || career[table.dir][name]) throw new Error("중복 직업 해석 자료가 있습니다: " + name);
+        career[table.dir][name] = {
+          strength:cleanCareerDescription(row[1]),
+          drain:cleanCareerDescription(row[2]),
+          role:cleanCareerDescription(row[3])
+        };
+      });
+    });
+
+    var upNames = Object.keys(scores.up);
+    var downNames = Object.keys(scores.down);
+    if(upNames.length !== 78 || downNames.length !== 78 ||
+       Object.keys(career.up).length !== 78 || Object.keys(career.down).length !== 78){
+      throw new Error("분야별 게임 자료에 78장 전체가 들어 있지 않습니다.");
+    }
+    upNames.forEach(function(name){
+      if(!scores.down[name] || !career.up[name] || !career.down[name]){
+        throw new Error("정·역방향 자료를 모두 찾지 못했습니다: " + name);
+      }
+    });
+
+    var sourceItems = [];
+    var sourceKeys = {};
+    allPoolItems.concat(dictNoReverseExtras).forEach(function(item){
+      var itemKey = keyOf(item);
+      if(!sourceKeys[itemKey]){
+        sourceKeys[itemKey] = true;
+        sourceItems.push(item);
+      }
+    });
+    if(sourceItems.length !== 156) throw new Error("정·역방향 카드 156개를 준비하지 못했습니다.");
+    var items = sourceItems.map(function(item){
+      var dir = item.dir === "down" ? "down" : "up";
+      var cardScores = scores[dir][item.name];
+      var cardCareer = career[dir][item.name];
+      if(!cardScores || !cardCareer) throw new Error("카드 해석 자료가 없습니다: " + item.name + " " + item.dirLabel);
+      return {
+        cardId:item.cardId,
+        name:item.name,
+        suit:item.suit,
+        dir:item.dir,
+        dirLabel:item.dirLabel,
+        img:item.img,
+        gameScores:cardScores,
+        career:cardCareer
+      };
+    });
+    return { items:items };
+  }
+
+  function fetchTextFile(path){
+    return fetch(path).then(function(response){
+      if(!response.ok) throw new Error(path + " (" + response.status + ")");
+      return response.text();
+    });
+  }
+
+  function loadCategoryGameData(){
+    if(categoryGameData) return Promise.resolve(categoryGameData);
+    if(categoryGameDataPromise) return categoryGameDataPromise;
+    if(!allCards.length || !allPoolItems.length){
+      return Promise.reject(new Error("카드 데이터가 아직 준비되지 않았습니다."));
+    }
+    categoryGameDataPromise = Promise.all([
+      fetchTextFile("tarot_category_scores.md"),
+      fetchTextFile("tarot_career_guidance.md")
+    ]).then(function(files){
+      categoryGameData = parseCategoryGameData(files[0], files[1]);
+      return categoryGameData;
+    }).catch(function(error){
+      categoryGameDataPromise = null;
+      throw error;
+    });
+    return categoryGameDataPromise;
+  }
+
+  function chooseUniqueScoreItems(items, categoryIndex, count){
+    var groups = {};
+    items.forEach(function(item){
+      var score = String(item.gameScores[categoryIndex]);
+      if(!groups[score]) groups[score] = [];
+      groups[score].push(item);
+    });
+    var scoreKeys = shuffle(Object.keys(groups));
+    var selected = [];
+    var usedNames = {};
+    function chooseFrom(startIndex){
+      if(selected.length === count) return selected.slice();
+      if(scoreKeys.length - startIndex < count - selected.length) return null;
+      for(var i=startIndex;i<scoreKeys.length;i++){
+        var candidates = shuffle(groups[scoreKeys[i]]);
+        for(var j=0;j<candidates.length;j++){
+          var candidate = candidates[j];
+          if(usedNames[candidate.name]) continue;
+          usedNames[candidate.name] = true;
+          selected.push(candidate);
+          var result = chooseFrom(i + 1);
+          if(result) return result;
+          selected.pop();
+          delete usedNames[candidate.name];
+        }
+      }
+      return null;
+    }
+    return chooseFrom(0);
+  }
+
+  function buildCategoryOrderQuestion(items){
+    var categoryIndex = Math.floor(Math.random() * CATEGORY_GAME_CATEGORIES.length);
+    var selected = chooseUniqueScoreItems(items, categoryIndex, 3);
+    if(!selected) throw new Error("서로 다른 점수의 카드 3장을 만들 수 없습니다.");
+    return {
+      type:"order",
+      categoryIndex:categoryIndex,
+      category:CATEGORY_GAME_CATEGORIES[categoryIndex],
+      items:shuffle(selected),
+      correctOrder:selected.slice().sort(function(a,b){
+        return b.gameScores[categoryIndex] - a.gameScores[categoryIndex];
+      }),
+      selectedItems:[]
+    };
+  }
+
+  function buildCategoryBestWorstQuestion(items){
+    var categoryIndex = Math.floor(Math.random() * CATEGORY_GAME_CATEGORIES.length);
+    var selected = chooseUniqueScoreItems(items, categoryIndex, 6);
+    if(!selected) throw new Error("서로 다른 점수의 카드 6장을 만들 수 없습니다.");
+    var sorted = selected.slice().sort(function(a,b){
+      return b.gameScores[categoryIndex] - a.gameScores[categoryIndex];
+    });
+    return {
+      type:"bestworst",
+      categoryIndex:categoryIndex,
+      category:CATEGORY_GAME_CATEGORIES[categoryIndex],
+      items:shuffle(selected),
+      best:sorted[0],
+      worst:sorted[sorted.length-1],
+      selectedItems:[]
+    };
+  }
+
+  function buildCategoryDescriptionQuestion(items){
+    var item = items[Math.floor(Math.random() * items.length)];
+    var positions = [
+      { key:"strength", label:"내가 사용할 수 있는 힘" },
+      { key:"drain", label:"소모 지점" },
+      { key:"role", label:"탐색 역할·환경" }
+    ];
+    var position = positions[Math.floor(Math.random() * positions.length)];
+    var distractors = shuffle(items.filter(function(candidate){
+      return candidate.cardId !== item.cardId;
+    })).slice(0, 2);
+    if(distractors.length !== 2) throw new Error("카드 선택지를 준비하지 못했습니다.");
+    return {
+      type:"describe",
+      item:item,
+      positionLabel:position.label,
+      description:item.career[position.key],
+      items:shuffle([item].concat(distractors)),
+      answerKey:keyOf(item)
+    };
+  }
+
+  function buildCategoryGameQuestions(){
+    var items = categoryGameData.items;
+    var types = shuffle([
+      "order","order","order","order",
+      "bestworst","bestworst","bestworst",
+      "describe","describe","describe"
+    ]);
+    return types.map(function(type){
+      if(type === "order") return buildCategoryOrderQuestion(items);
+      if(type === "bestworst") return buildCategoryBestWorstQuestion(items);
+      return buildCategoryDescriptionQuestion(items);
+    });
+  }
+
+  function categoryGameLabel(item){
+    return item.name + " · " + item.dirLabel;
+  }
+
+  function categoryGameChoice(item, selected, disabled, onClick){
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "category-game-choice" + (selected ? " selected" : "");
+    button.disabled = !!disabled;
+    button.setAttribute("aria-label", categoryGameLabel(item));
+    var image = document.createElement("img");
+    image.src = item.img;
+    image.alt = item.name;
+    button.appendChild(image);
+    if(onClick) button.addEventListener("click", onClick);
+    return button;
+  }
+
+  function renderCategoryGameSlots(question){
+    var wrap = document.getElementById("category-game-slots");
+    var count = question.type === "order" ? 3 : 2;
+    var labels = question.type === "order"
+      ? ["1번째 (가장 좋음)", "2번째", "3번째 (가장 나쁨)"]
+      : ["가장 좋은 카드", "가장 나쁜 카드"];
+    wrap.innerHTML = "";
+    wrap.style.gridTemplateColumns = "repeat(" + count + ", auto)";
+    for(var i=0;i<count;i++){
+      var slot = document.createElement("div");
+      slot.className = "category-game-slot";
+      var title = document.createElement("span");
+      title.className = "category-game-slot-label";
+      title.textContent = labels[i];
+      slot.appendChild(title);
+      var selected = question.selectedItems[i];
+      if(selected){
+        var image = document.createElement("img");
+        image.src = selected.img;
+        image.alt = selected.name;
+        slot.appendChild(image);
+      }else{
+        var empty = document.createElement("span");
+        empty.className = "category-game-slot-empty";
+        empty.textContent = "카드를 선택하세요";
+        slot.appendChild(empty);
+      }
+      wrap.appendChild(slot);
+    }
+  }
+
+  function renderCategoryGameQuestion(){
+    if(!categoryGameSession) return;
+    var question = categoryGameSession.questions[categoryGameSession.index];
+    var current = categoryGameSession.index + 1;
+    document.getElementById("category-game-progress").textContent = current + " / 10";
+    document.getElementById("category-game-progress-fill").style.width = Math.round((categoryGameSession.index / 10) * 100) + "%";
+    document.getElementById("category-game-score").textContent = categoryGameSession.score + "점";
+    document.getElementById("category-game-load-status").hidden = true;
+    document.getElementById("category-game-retry").style.display = "none";
+    document.getElementById("category-game-options").innerHTML = "";
+    document.getElementById("category-game-slots").innerHTML = "";
+    var categoryHeading = document.getElementById("category-game-category");
+    categoryHeading.hidden = true;
+    var description = document.getElementById("category-game-description");
+    var options = document.getElementById("category-game-options");
+    var slots = document.getElementById("category-game-slots");
+    var controls = document.getElementById("category-game-controls");
+    var prompt = document.getElementById("category-game-prompt");
+
+    if(question.type === "order"){
+      categoryHeading.textContent = question.category;
+      categoryHeading.hidden = false;
+      prompt.textContent = "좋은 카드부터 나쁜 카드 순으로 누르세요.";
+      description.hidden = true;
+      slots.style.display = "grid";
+      controls.hidden = false;
+      question.items.forEach(function(item){
+        var selected = question.selectedItems.some(function(choice){ return keyOf(choice) === keyOf(item); });
+        options.appendChild(categoryGameChoice(item, selected, selected, function(){
+          if(question.answered || question.selectedItems.length >= 3) return;
+          question.selectedItems.push(item);
+          renderCategoryGameQuestion();
+        }));
+      });
+      renderCategoryGameSlots(question);
+    }else if(question.type === "bestworst"){
+      categoryHeading.textContent = question.category;
+      categoryHeading.hidden = false;
+      prompt.textContent = "가장 좋은 카드를 먼저, 가장 나쁜 카드를 다음에 누르세요.";
+      description.hidden = true;
+      slots.style.display = "grid";
+      controls.hidden = false;
+      question.items.forEach(function(item){
+        var selected = question.selectedItems.some(function(choice){ return keyOf(choice) === keyOf(item); });
+        options.appendChild(categoryGameChoice(item, selected, selected, function(){
+          if(question.answered || question.selectedItems.length >= 2) return;
+          question.selectedItems.push(item);
+          renderCategoryGameQuestion();
+        }));
+      });
+      renderCategoryGameSlots(question);
+    }else{
+      prompt.textContent = question.positionLabel + " 설명과 가장 잘 맞는 카드를 고르세요.";
+      description.textContent = question.description;
+      description.hidden = false;
+      slots.style.display = "none";
+      controls.hidden = true;
+      question.items.forEach(function(item){
+        options.appendChild(categoryGameChoice(item, false, false, function(){
+          gradeCategoryGameQuestion(question, keyOf(item) === question.answerKey, item);
+        }));
+      });
+    }
+    var selectedCount = question.selectedItems ? question.selectedItems.length : 0;
+    document.getElementById("category-game-clear").disabled = selectedCount === 0;
+    document.getElementById("category-game-submit").disabled =
+      question.type === "order" ? selectedCount !== 3 :
+        question.type === "bestworst" ? selectedCount !== 2 : true;
+  }
+
+  function categoryGameCorrectAnswerMarkup(question){
+    if(question.type === "order"){
+      var order = question.correctOrder.map(function(item, index){
+        return (index + 1) + ". <b>" + escapeHtml(categoryGameLabel(item)) + "</b>";
+      }).join("<br>");
+      return "정답 순서는<br>" + order + " 입니다.";
+    }
+    if(question.type === "bestworst"){
+      return "가장 좋은 카드는 <b>" + escapeHtml(categoryGameLabel(question.best)) +
+        "</b><br>가장 나쁜 카드는 <b>" + escapeHtml(categoryGameLabel(question.worst)) + "</b> 입니다.";
+    }
+    return "정답은 <b>" + escapeHtml(categoryGameLabel(question.item)) + "</b> 입니다.";
+  }
+
+  function categoryGameSelectedAnswer(question){
+    if(question.type === "order"){
+      return question.selectedItems.map(function(item, index){
+        return (index + 1) + ". " + categoryGameLabel(item);
+      }).join("\n");
+    }
+    if(question.type === "bestworst"){
+      return "가장 좋은 카드: " + categoryGameLabel(question.selectedItems[0]) + "\n" +
+        "가장 나쁜 카드: " + categoryGameLabel(question.selectedItems[1]);
+    }
+    return categoryGameLabel(question.selectedItem);
+  }
+
+  function gradeCategoryGameQuestion(question, correct, selectedItem){
+    if(question.answered) return;
+    question.answered = true;
+    if(selectedItem) question.selectedItem = selectedItem;
+    if(correct){
+      categoryGameSession.score++;
+      document.getElementById("category-game-score").textContent = categoryGameSession.score + "점";
+      var toast = document.getElementById("category-game-toast");
+      toast.textContent = "정답!";
+      toast.className = "toast show ok";
+      var questionIndex = categoryGameSession.index;
+      setTimeout(function(){
+        toast.className = "toast";
+        if(categoryGameSession && categoryGameSession.index === questionIndex &&
+           document.getElementById("view-category-game").classList.contains("is-active")){
+          advanceCategoryGame();
+        }
+      }, 650);
+      return;
+    }
+    document.getElementById("category-feedback-status").textContent = "틀렸습니다";
+    document.getElementById("category-feedback-answer").innerHTML = categoryGameCorrectAnswerMarkup(question);
+    document.getElementById("category-feedback-user-answer-text").textContent = categoryGameSelectedAnswer(question);
+    document.getElementById("category-feedback-user-answer").hidden = false;
+    document.getElementById("category-feedback-answer-toggle").setAttribute("aria-expanded", "true");
+    document.getElementById("category-feedback-overlay").classList.add("is-active");
+  }
+
+  function submitCategoryGameAnswer(){
+    if(!categoryGameSession) return;
+    var question = categoryGameSession.questions[categoryGameSession.index];
+    if(question.answered) return;
+    var correct = false;
+    if(question.type === "order"){
+      correct = question.selectedItems.length === question.correctOrder.length &&
+        question.selectedItems.every(function(item, index){
+          return keyOf(item) === keyOf(question.correctOrder[index]);
+        });
+    }else if(question.type === "bestworst"){
+      correct = question.selectedItems.length === 2 &&
+        keyOf(question.selectedItems[0]) === keyOf(question.best) &&
+        keyOf(question.selectedItems[1]) === keyOf(question.worst);
+    }
+    gradeCategoryGameQuestion(question, correct);
+  }
+
+  function advanceCategoryGame(){
+    if(!categoryGameSession) return;
+    categoryGameSession.index++;
+    if(categoryGameSession.index >= categoryGameSession.questions.length){
+      document.getElementById("category-result-score").textContent = categoryGameSession.score;
+      document.getElementById("category-result-caption").textContent =
+        "10문제를 완료했습니다. 이번 플레이에서는 " + categoryGameSession.score + "문제를 맞혔습니다.";
+      show("view-category-result");
+      return;
+    }
+    renderCategoryGameQuestion();
+  }
+
+  function startCategoryGame(){
+    show("view-category-game");
+    categoryGameSession = null;
+    document.getElementById("category-game-progress").textContent = "자료 준비 중";
+    document.getElementById("category-game-progress-fill").style.width = "0%";
+    document.getElementById("category-game-score").textContent = "0점";
+    document.getElementById("category-game-category").hidden = true;
+    document.getElementById("category-game-prompt").textContent = "";
+    document.getElementById("category-game-description").hidden = true;
+    document.getElementById("category-game-options").innerHTML = "";
+    document.getElementById("category-game-slots").innerHTML = "";
+    document.getElementById("category-game-controls").hidden = true;
+    var status = document.getElementById("category-game-load-status");
+    status.hidden = false;
+    status.textContent = "문제 자료를 불러오는 중입니다.";
+    document.getElementById("category-game-retry").style.display = "none";
+    loadCategoryGameData().then(function(){
+      categoryGameSession = { questions:buildCategoryGameQuestions(), index:0, score:0 };
+      renderCategoryGameQuestion();
+    }).catch(function(error){
+      status.hidden = false;
+      status.textContent = "게임 자료를 불러오지 못했습니다. " + error.message;
+      document.getElementById("category-game-retry").style.display = "flex";
+    });
+  }
+
   // ---------- quiz flow ----------
   function startGame(filter){
     currentFilter = filter || null;
@@ -1125,7 +1715,7 @@
     document.getElementById("quiz-progress-label").textContent = q.type === "polarity"
       ? (TOTAL_Q+1) + " / " + TOTAL_Q + " · 보너스"
       : q.type === "match"
-        ? "짝맞추기 · 4쌍"
+        ? "짝맞추기 · 6쌍"
         : (session.index+1) + " / " + TOTAL_Q;
     document.getElementById("quiz-progress-fill").style.width = q.type === "polarity"
       ? "100%"
@@ -1283,6 +1873,7 @@
               if(!q.matchedKeys[remaining.key]){
                 recordCardStat(remaining.item, true);
                 session.wrong.push({ kind:"card", name:remaining.item.name, dirLabel:remaining.item.dirLabel });
+                session.wrong.push({ kind:"keyword", keyword:remaining.keyword });
               }
             });
             setTimeout(advance, 650);
@@ -1444,6 +2035,12 @@
         }else{
           recordCardStat(q.item, true);
           session.wrong.push({ kind:"card", name:q.item.name, dirLabel:q.item.dirLabel });
+          if(q.type === "single" || q.type === "multi"){
+            var missedKeywords = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer];
+            missedKeywords.forEach(function(keyword){
+              session.wrong.push({ kind:"keyword", keyword:keyword });
+            });
+          }
           var answerText = q.type === "multi" ? q.correctAnswer.join(", ") : q.correctAnswer;
           document.getElementById("modal-answer-text").innerHTML =
             '<b>' + q.item.name + ' ' + q.item.dirLabel + '</b>의 정답은<br>' + escapeHtml(answerText) + ' 입니다.';
@@ -1465,7 +2062,9 @@
 
   function wrongLabel(w){
     w = normalizeWrong(w);
-    return w.kind === "overlap" ? ('"' + w.keyword + '" (겹치는 키워드)') : (w.name + ' ' + w.dirLabel);
+    if(w.kind === "keyword") return '"' + w.keyword + '" (키워드)';
+    if(w.kind === "overlap") return '"' + w.keyword + '" (겹치는 키워드)';
+    return w.name + ' ' + w.dirLabel;
   }
 
   function escapeHtml(s){
@@ -1512,18 +2111,24 @@
       wrap.appendChild(p);
     }else{
       var title = document.createElement("div");
-      title.className = "sec-title"; title.textContent = "틀린 카드 (" + entry.wrong.length + ")";
+      title.className = "sec-title"; title.textContent = "오답 목록 (" + entry.wrong.length + ")";
       wrap.appendChild(title);
       entry.wrong.forEach(function(w){
         var normalized = normalizeWrong(w);
         var isCard = normalized.kind === "card";
-        var row = document.createElement(isCard ? "button" : "div");
-        row.className = "wrong-row" + (isCard ? " result-card-link" : "");
-        if(isCard) row.type = "button";
+        var isKeyword = normalized.kind === "keyword" || normalized.kind === "overlap";
+        var isLink = isCard || isKeyword;
+        var row = document.createElement(isLink ? "button" : "div");
+        row.className = "wrong-row" + (isLink ? " result-card-link" : "");
+        if(isLink) row.type = "button";
         row.innerHTML = '<span class="nm">' + escapeHtml(wrongLabel(w)) + '</span>';
         if(isCard){
           row.addEventListener("click", function(){
             openCardModal(normalized.name, normalized.dirLabel);
+          });
+        }else if(isKeyword){
+          row.addEventListener("click", function(){
+            openKeywordModal(normalized.keyword);
           });
         }
         wrap.appendChild(row);
@@ -1730,6 +2335,7 @@
   }
 
   function openKeywordModal(keyword){
+    currentKeywordModalKeyword = keyword;
     var matches = allPoolItems.filter(function(item){ return item.tokens.indexOf(keyword) !== -1; });
     var grid = document.getElementById("keyword-modal-grid");
     grid.innerHTML = "";
@@ -1741,6 +2347,7 @@
       grid.appendChild(tile);
     });
     document.getElementById("keyword-modal-title").innerHTML = '<b>"' + escapeHtml(keyword) + '"</b><br>키워드를 포함하는 카드';
+    updateKeywordFavoriteButton();
     document.getElementById("keyword-modal-overlay").classList.add("is-active");
   }
 
@@ -1750,7 +2357,9 @@
     history.forEach(function(h){
       h.wrong.forEach(function(raw){
         var w = normalizeWrong(raw);
-        var k = w.kind === "overlap" ? ("overlap|" + w.keyword) : ("card|" + w.name + "|" + w.dirLabel);
+        var k = w.kind === "overlap" || w.kind === "keyword"
+          ? (w.kind + "|" + w.keyword)
+          : ("card|" + w.name + "|" + w.dirLabel);
         var missedAt = Date.parse(h.date);
         if(!isFinite(missedAt)) missedAt = 0;
         if(!counts[k]){
@@ -1766,8 +2375,8 @@
         if(countOrder) return countOrder;
         var recentOrder = b.lastMissedAt - a.lastMissedAt;
         if(recentOrder) return recentOrder;
-        var aLabel = a.kind === "overlap" ? a.keyword : (a.name + "|" + a.dirLabel);
-        var bLabel = b.kind === "overlap" ? b.keyword : (b.name + "|" + b.dirLabel);
+        var aLabel = a.kind === "overlap" || a.kind === "keyword" ? a.keyword : (a.name + "|" + a.dirLabel);
+        var bLabel = b.kind === "overlap" || b.kind === "keyword" ? b.keyword : (b.name + "|" + b.dirLabel);
         return aLabel < bLabel ? -1 : (aLabel > bLabel ? 1 : 0);
       }).slice(0,3);
   }
@@ -1794,13 +2403,17 @@
       var list = document.createElement("div"); list.className = "top3";
       ranked.forEach(function(r, i){
         var row = document.createElement("div"); row.className = "top3-row";
-        var label = r.kind === "overlap" ? ('"' + r.keyword + '" 겹치는 키워드') : (r.name + ' ' + r.dirLabel);
+        var label = r.kind === "keyword"
+          ? ('"' + r.keyword + '" 키워드')
+          : r.kind === "overlap"
+            ? ('"' + r.keyword + '" 겹치는 키워드')
+            : (r.name + ' ' + r.dirLabel);
         row.innerHTML =
           '<span class="top3-rank">' + (i+1) + '</span>' +
           '<span class="top3-name">' + escapeHtml(label) + '</span>' +
           '<span class="top3-count">' + r.count + '회</span>';
         row.addEventListener("click", function(){
-          if(r.kind === "overlap"){ openKeywordModal(r.keyword); }
+          if(r.kind === "overlap" || r.kind === "keyword"){ openKeywordModal(r.keyword); }
           else{ openCardModal(r.name, r.dirLabel); }
         });
         list.appendChild(row);
@@ -1826,7 +2439,11 @@
       }else{
         wrongStr = entry.wrong.map(function(raw){
           var w = normalizeWrong(raw);
-          if(w.kind === "overlap"){ return escapeHtml('"' + w.keyword + '"') + "(겹침)"; }
+          if(w.kind === "keyword" || w.kind === "overlap"){
+            var label = w.kind === "overlap" ? "(겹침)" : "(키워드)";
+            return '<button type="button" class="srow-wrong-link" data-keyword="' +
+              escapeHtml(w.keyword) + '">' + escapeHtml('"' + w.keyword + '"') + label + '</button>';
+          }
           var compact = w.name.replace(/\s+/g, "");
           var mark = w.dirLabel === "정방향" ? "정" : "역";
           return escapeHtml(compact) + "(" + mark + ")";
@@ -1844,6 +2461,11 @@
       sessWrap.appendChild(row);
     });
 
+    sessWrap.querySelectorAll(".srow-wrong-link").forEach(function(button){
+      button.addEventListener("click", function(){
+        openKeywordModal(button.getAttribute("data-keyword"));
+      });
+    });
     var delButtons = sessWrap.querySelectorAll(".srow-del");
     delButtons.forEach(function(btn){
       btn.addEventListener("click", function(){
@@ -2336,9 +2958,19 @@
     var button = document.getElementById("btn-dict-favorites");
     if(!button) return;
     var favoritesOnly = dictState.favoritesOnly;
-    button.textContent = (favoritesOnly ? "★" : "☆") + " 찜 (" + loadFavorites().length + ")";
+    var keywordTab = dictState.tab === "keyword";
+    var count = keywordTab ? loadKeywordFavorites().length : loadFavorites().length;
+    button.textContent = (favoritesOnly ? "★" : "☆") + (keywordTab ? " 키워드 찜 (" : " 카드 찜 (") + count + ")";
     button.classList.toggle("is-on", favoritesOnly);
     button.setAttribute("aria-pressed", favoritesOnly ? "true" : "false");
+  }
+  function createKeywordEntry(keyword){
+    var openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "chip";
+    openButton.textContent = keyword;
+    openButton.addEventListener("click", function(){ openKeywordModal(keyword); });
+    return openButton;
   }
   function initialOf(str){
     var code = str.charCodeAt(0);
@@ -2364,10 +2996,29 @@
     var favoritesOnly = dictState.favoritesOnly;
     document.querySelector(".dict-tabs").style.display = favoritesOnly ? "none" : "";
     document.getElementById("dict-favorites-actions").style.display = favoritesOnly ? "flex" : "none";
-    document.getElementById("dict-suit-row").style.display = dictState.tab === "keyword" && !favoritesOnly ? "none" : "grid";
+    document.getElementById("dict-suit-row").style.display = dictState.tab === "keyword" ? "none" : "grid";
+    document.getElementById("btn-dict-favorites-clear").textContent =
+      dictState.tab === "keyword" ? "찜 키워드 전체 삭제" : "찜 카드 전체 삭제";
     updateDictFavoritesButton();
     var pool = favoritesOnly || dictState.tab !== "keyword" ? dictPool() : allPoolItems;
     if(favoritesOnly){
+      if(dictState.tab === "keyword"){
+        var keywordFavorites = loadKeywordFavorites();
+        if(keywordFavorites.length === 0){
+          var emptyKeywords = document.createElement("div");
+          emptyKeywords.className = "empty-note";
+          emptyKeywords.textContent = "찜한 키워드가 없습니다.";
+          list.appendChild(emptyKeywords);
+          return;
+        }
+        var favoriteKeywordWrap = document.createElement("div");
+        favoriteKeywordWrap.className = "dict-keyword-wrap";
+        keywordFavorites.sort(function(a,b){ return a.localeCompare(b, "ko"); }).forEach(function(keyword){
+          favoriteKeywordWrap.appendChild(createKeywordEntry(keyword));
+        });
+        list.appendChild(favoriteKeywordWrap);
+        return;
+      }
       var favorites = loadFavorites();
       var items = pool.filter(function(item){ return favorites.indexOf(keyOf(item)) !== -1; });
       if(items.length === 0){
@@ -2459,12 +3110,7 @@
         var wrap = document.createElement("div");
         wrap.className = "dict-keyword-wrap";
         keywords.forEach(function(kw){
-          var chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "chip";
-          chip.textContent = kw;
-          chip.addEventListener("click", function(){ openKeywordModal(kw); });
-          wrap.appendChild(chip);
+          wrap.appendChild(createKeywordEntry(kw));
         });
         list.appendChild(wrap);
       }
@@ -2516,11 +3162,14 @@
     var suits = Object.keys(filterState.suits).filter(function(suit){ return filterState.suits[suit]; });
     var dirs = Object.keys(filterState.dirs).filter(function(dir){ return filterState.dirs[dir]; });
     var favoriteKeys = loadFavorites();
+    var favoriteKeywords = loadKeywordFavorites();
     var count = allPoolItems.filter(function(item){
       return suits.indexOf(item.suit) !== -1 && dirs.indexOf(item.dir) !== -1 &&
-        favoriteKeys.indexOf(keyOf(item)) !== -1;
+        (favoriteKeys.indexOf(keyOf(item)) !== -1 || item.tokens.some(function(token){
+          return favoriteKeywords.indexOf(token) !== -1;
+        }));
     }).length;
-    button.textContent = "찜 포함 (" + count + ")";
+    button.textContent = "찜 우선 (" + count + ")";
     button.classList.toggle("is-on", filterState.includeFavorites);
     button.setAttribute("aria-pressed", filterState.includeFavorites ? "true" : "false");
   }
@@ -2540,7 +3189,29 @@
   }
 
   document.getElementById("btn-start").addEventListener("click", goFilter);
-  document.getElementById("btn-random-play").addEventListener("click", function(){ startGame(null); });
+  document.getElementById("btn-category-game-home").addEventListener("click", startCategoryGame);
+  document.getElementById("btn-category-game-back").addEventListener("click", goHome);
+  document.getElementById("btn-category-replay").addEventListener("click", startCategoryGame);
+  document.getElementById("btn-category-result-home").addEventListener("click", goHome);
+  document.getElementById("btn-filter-random").addEventListener("click", function(){ startGame(null); });
+  document.getElementById("category-game-retry").addEventListener("click", startCategoryGame);
+  document.getElementById("category-game-clear").addEventListener("click", function(){
+    if(!categoryGameSession) return;
+    var question = categoryGameSession.questions[categoryGameSession.index];
+    if(question.answered) return;
+    question.selectedItems = [];
+    renderCategoryGameQuestion();
+  });
+  document.getElementById("category-game-submit").addEventListener("click", submitCategoryGameAnswer);
+  document.getElementById("category-feedback-confirm").addEventListener("click", function(){
+    document.getElementById("category-feedback-overlay").classList.remove("is-active");
+    advanceCategoryGame();
+  });
+  document.getElementById("category-feedback-answer-toggle").addEventListener("click", function(){
+    var detail = document.getElementById("category-feedback-user-answer");
+    detail.hidden = !detail.hidden;
+    this.setAttribute("aria-expanded", detail.hidden ? "false" : "true");
+  });
   document.getElementById("btn-filter-home").addEventListener("click", goHome);
   document.querySelectorAll(".filter-dir-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
@@ -2618,13 +3289,18 @@
     renderDict();
   });
   document.getElementById("btn-dict-favorites-clear").addEventListener("click", function(){
-    if(removeStoredData([FAVORITES_KEY], "모든 찜 카드를 삭제할까요? 이 작업은 되돌릴 수 없습니다.")){
+    var keywordTab = dictState.tab === "keyword";
+    var key = keywordTab ? KEYWORD_FAVORITES_KEY : FAVORITES_KEY;
+    var message = keywordTab
+      ? "모든 찜 키워드를 삭제할까요? 이 작업은 되돌릴 수 없습니다."
+      : "모든 찜 카드를 삭제할까요? 이 작업은 되돌릴 수 없습니다.";
+    if(removeStoredData([key], message)){
       renderDict();
     }
   });
   document.getElementById("btn-home-reset").addEventListener("click", function(){
     if(removeStoredData(
-      [STORAGE_KEY, CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY],
+      [STORAGE_KEY, CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY, KEYWORD_FAVORITES_KEY],
       "플레이 기록, 카드 학습 통계, 제외 및 찜 설정을 모두 초기화할까요? 이 작업은 되돌릴 수 없습니다."
     )){
       renderHome();
@@ -2640,7 +3316,7 @@
   });
   document.getElementById("btn-cards-clear").addEventListener("click", function(){
     if(removeStoredData(
-      [CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY],
+      [CARD_STATS_KEY, EXCLUDED_KEY, FAVORITES_KEY, KEYWORD_FAVORITES_KEY],
       "카드별 학습 통계, 제외 카드 설정, 찜을 모두 삭제할까요? 플레이 기록과 TOP 3는 유지됩니다."
     )){
       renderCards();
@@ -2695,6 +3371,15 @@
   });
   document.getElementById("keyword-modal-close").addEventListener("click", function(){
     document.getElementById("keyword-modal-overlay").classList.remove("is-active");
+  });
+  document.getElementById("keyword-modal-favorite").addEventListener("click", function(){
+    if(!currentKeywordModalKeyword) return;
+    var wasFavorite = loadKeywordFavorites().indexOf(currentKeywordModalKeyword) !== -1;
+    toggleKeywordFavorite(currentKeywordModalKeyword);
+    if(dictState.favoritesOnly && dictState.tab === "keyword" && wasFavorite){
+      document.getElementById("keyword-modal-overlay").classList.remove("is-active");
+    }
+    renderDict();
   });
 
   Promise.all([
