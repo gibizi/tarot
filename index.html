@@ -307,6 +307,26 @@
   .dict-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
   .dict-tile img{ display:block; width:100%; border-radius:8px; }
   .dict-tile .dict-label{ font-size:10.5px; color:var(--text-dim); text-align:center; line-height:1.3; }
+  .memory-gauge{ width:100%; display:flex; flex-direction:column; gap:3px; }
+  .memory-gauge-head{ display:flex; justify-content:space-between; align-items:center; font-size:9.5px; color:var(--text-dim); }
+  .memory-gauge-head b{ color:var(--text); font-size:10.5px; }
+  .memory-gauge-track{ width:100%; height:5px; border-radius:999px; overflow:hidden; background:var(--border); }
+  .memory-gauge-fill{ height:100%; border-radius:999px; background:linear-gradient(90deg,var(--violet),var(--accent)); transition:width .25s ease; }
+  .card-memory-gauge{ width:100%; max-width:260px; margin:0 auto; }
+  .match-card-tile{ width:82px; border:2px solid var(--border); border-radius:10px; overflow:hidden; cursor:pointer; background:var(--surface); line-height:0; }
+  .match-card-tile img{ display:block; width:100%; }
+  .match-card-tile.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+  .match-card-tile.matched{ border-color:var(--success); opacity:.55; pointer-events:none; }
+  .match-card-tile.wrong-flash{ border-color:var(--danger); }
+  .match-keyword{ min-height:44px; border-radius:12px; line-height:1.35; }
+  .match-keyword.selected{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .match-keyword.matched{ border-color:var(--success); color:var(--success); opacity:.55; pointer-events:none; }
+  .match-keyword.wrong-flash{ border-color:var(--danger); color:var(--danger); }
+  .match-layout{ display:none; grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr); gap:12px; align-items:start; width:100%; padding:8px 0 96px; }
+  .match-layout.is-active{ display:grid; }
+  .match-card-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,82px)); gap:10px; justify-content:center; align-content:start; }
+  .match-keyword-list{ display:flex; flex-direction:column; gap:8px; }
+  .match-keyword-list .match-keyword{ width:100%; min-height:52px; }
   #dict-favorites-actions{ justify-content:flex-start; }
   .dict-keyword-wrap{ display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; }
 </style>
@@ -363,6 +383,7 @@
     <div id="quiz-options-single" class="options-single"></div>
     <div id="quiz-options-multi" class="options-multi"></div>
     <div id="quiz-options-grid" class="options-grid"></div>
+    <div id="quiz-options-match" class="match-layout"></div>
 
     <div class="quiz-footer">
       <button class="btn btn-primary" id="btn-submit" disabled>제출</button>
@@ -666,6 +687,21 @@
   }
   function saveCardStats(stats){
     try{ localStorage.setItem(CARD_STATS_KEY, JSON.stringify(stats)); }catch(e){}
+  }
+  function getMemoryGauge(item){
+    var stats = loadCardStats();
+    var stat = stats[keyOf(item)];
+    if(!stat || !stat.seen) return 0;
+    var missed = Math.max(0, Number(stat.missed) || 0);
+    var seen = Math.max(1, Number(stat.seen) || 0);
+    return Math.max(0, Math.min(100, Math.round((seen - missed) / seen * 100)));
+  }
+  function renderMemoryGauge(item, inModal){
+    var value = getMemoryGauge(item);
+    return '<div class="memory-gauge' + (inModal ? ' card-memory-gauge' : '') + '">' +
+      '<div class="memory-gauge-head"><span>기억 게이지</span><b>' + value + '/100</b></div>' +
+      '<div class="memory-gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + value + '">' +
+      '<div class="memory-gauge-fill" style="width:' + value + '%"></div></div></div>';
   }
   function getOrCreateCardStat(stats, item){
     var k = keyOf(item);
@@ -986,29 +1022,82 @@
     };
   }
 
+  function buildMatchQuestion(pool){
+    var usablePool = pool.filter(function(item){ return (item.tokens || []).length > 0; });
+    if(usablePool.length < 4){
+      usablePool = allPoolItems.filter(function(item){ return (item.tokens || []).length > 0; });
+    }
+    var items = shuffle(usablePool).slice(0, 4);
+    var usedKeywords = {};
+    var pairs = items.map(function(item){
+      var candidates = shuffle(uniq(item.tokens || [])).filter(function(token){
+        return !usedKeywords[token];
+      });
+      var fallback = shuffle(uniq(item.tokens || []).filter(function(token){
+        return !usedKeywords[token];
+      }));
+      var keyword = (candidates[0] || fallback[0] || "키워드 없음");
+      usedKeywords[keyword] = true;
+      return { key:keyOf(item), item:item, keyword:keyword };
+    });
+    pairs.forEach(function(pair){ markCardPresented(pair.item); });
+    return {
+      type:"match",
+      pairs:pairs,
+      matchedKeys:{},
+      selectedCard:null,
+      selectedKeyword:null,
+      wrongKeys:{},
+      attemptsLeft:3,
+      resolved:false
+    };
+  }
+
   function buildQuestions(){
     var activePool = getActivePool();
     var overlapQ = TOTAL_Q >= 3 ? buildOverlapQuestion(activePool) : null;
     var reserved = overlapQ ? 2 : 1; // overlap + guess, or just guess
     var randCount = Math.max(0, TOTAL_Q - reserved);
+    var typeWeights = [
+      { type:"single", weight:3 },
+      { type:"multi", weight:3 },
+      { type:"match", weight:2 }
+    ];
+    var typePlan = [];
+    var allocated = 0;
+    var typeRemainders = shuffle(typeWeights.map(function(entry){
+      var quota = randCount * entry.weight / 8;
+      var count = Math.floor(quota);
+      allocated += count;
+      for(var i=0;i<count;i++) typePlan.push(entry.type);
+      return { type:entry.type, remainder:quota-count, tie:Math.random() };
+    })).sort(function(a,b){
+      return b.remainder-a.remainder || b.tie-a.tie;
+    });
+    for(var typeIndex=0;typeIndex<randCount-allocated;typeIndex++){
+      typePlan.push(typeRemainders[typeIndex].type);
+    }
+    typePlan = shuffle(typePlan);
+    var matchCount = typePlan.filter(function(type){ return type === "match"; }).length;
+    var regularCount = randCount - matchCount;
 
     var guessItem, randItems;
     if(currentFilter && currentFilter.includeFavorites){
-      var favoriteTargets = selectFavoriteTargets(activePool, randCount + 1);
-      randItems = favoriteTargets.slice(0, randCount);
-      guessItem = favoriteTargets[randCount];
+      var favoriteTargets = selectFavoriteTargets(activePool, regularCount + 1);
+      randItems = favoriteTargets.slice(0, regularCount);
+      guessItem = favoriteTargets[regularCount];
     }else{
       var orderedPool = (currentFilter && currentFilter.wrongFocused) ? wrongFocusedOrder(activePool) : shuffle(activePool);
-      var chosenItems = orderedPool.slice(0, randCount + 1); // last one is for the guess question
-      guessItem = chosenItems[randCount] || orderedPool[0];
-      randItems = selectPracticeItems(activePool, randCount, guessItem, !!(currentFilter && currentFilter.wrongFocused));
+      var chosenItems = orderedPool.slice(0, regularCount + 1); // last one is for the guess question
+      guessItem = chosenItems[regularCount] || orderedPool[0];
+      randItems = selectPracticeItems(activePool, regularCount, guessItem, !!(currentFilter && currentFilter.wrongFocused));
     }
 
-    var nSingle = Math.ceil(randCount/2), nMulti = randCount - nSingle;
-    var typesForRand = shuffle(Array(nSingle).fill("single").concat(Array(nMulti).fill("multi")));
-
-    var questions = randItems.map(function(item, idx){
-      return typesForRand[idx] === "single" ? buildSingleQuestion(item, allPoolItems) : buildMultiQuestion(item, allPoolItems);
+    var itemIndex = 0;
+    var questions = typePlan.map(function(type){
+      if(type === "match") return buildMatchQuestion(activePool);
+      var item = randItems[itemIndex++];
+      return type === "single" ? buildSingleQuestion(item, allPoolItems) : buildMultiQuestion(item, allPoolItems);
     });
     if(overlapQ){ questions.push(overlapQ); }
     questions.push(buildGuessQuestion(guessItem, activePool));
@@ -1032,10 +1121,12 @@
 
   function renderQuestion(){
     var q = currentQ();
-    if(q.type !== "overlap" && q.type !== "polarity"){ markCardPresented(q.item); }
+    if(q.type !== "overlap" && q.type !== "polarity" && q.type !== "match"){ markCardPresented(q.item); }
     document.getElementById("quiz-progress-label").textContent = q.type === "polarity"
       ? (TOTAL_Q+1) + " / " + TOTAL_Q + " · 보너스"
-      : (session.index+1) + " / " + TOTAL_Q;
+      : q.type === "match"
+        ? "짝맞추기 · 4쌍"
+        : (session.index+1) + " / " + TOTAL_Q;
     document.getElementById("quiz-progress-fill").style.width = q.type === "polarity"
       ? "100%"
       : Math.round(((session.index)/TOTAL_Q)*100) + "%";
@@ -1064,7 +1155,9 @@
     nameEl.style.display = "none";
     pill.style.display = "none";
 
-    if(q.type === "guess"){
+    if(q.type === "match"){
+      frameEl.style.display = "none";
+    }else if(q.type === "guess"){
       kwBox.style.display = "block";
       kwBox.innerHTML = q.item.tokens.map(function(t){ return escapeHtml(t); }).join("<br>");
     }else if(q.type === "overlap"){
@@ -1092,12 +1185,111 @@
     var singleWrap = document.getElementById("quiz-options-single");
     var multiWrap = document.getElementById("quiz-options-multi");
     var gridWrap = document.getElementById("quiz-options-grid");
+    var matchWrap = document.getElementById("quiz-options-match");
     singleWrap.innerHTML = ""; multiWrap.innerHTML = ""; gridWrap.innerHTML = "";
+    matchWrap.innerHTML = ""; matchWrap.classList.remove("is-active");
     singleWrap.style.display = "none"; multiWrap.style.display = "none"; gridWrap.style.display = "none";
     document.getElementById("btn-skip-bonus").style.display = q.type === "polarity" ? "flex" : "none";
     document.getElementById("btn-submit").textContent = q.type === "polarity" ? "확인" : "제출";
 
-    if(q.type === "multi" || (q.type === "polarity" && Array.isArray(q.selected))){
+    if(q.type === "match"){
+      document.getElementById("quiz-prompt").textContent = "카드와 알맞은 키워드를 짝지으세요.";
+      matchWrap.classList.add("is-active");
+      var cardGrid = document.createElement("div");
+      cardGrid.className = "match-card-grid";
+      var keywordList = document.createElement("div");
+      keywordList.className = "match-keyword-list";
+      matchWrap.appendChild(cardGrid);
+      matchWrap.appendChild(keywordList);
+      var cardElements = {};
+      var keywordElements = {};
+      q.pairs.forEach(function(pair){
+        var tile = document.createElement("div");
+        tile.className = "match-card-tile";
+        tile.setAttribute("role","button");
+        tile.setAttribute("aria-label", pair.item.name + " " + pair.item.dirLabel);
+        tile.innerHTML = '<img src="' + pair.item.img + '" alt="' + escapeHtml(pair.item.name) + '">';
+        if(q.matchedKeys[pair.key]) tile.classList.add("matched");
+        cardElements[pair.key] = tile;
+        tile.addEventListener("click", function(){
+          if(q.resolved || q.matchedKeys[pair.key]) return;
+          q.selectedCard = pair.key;
+          Object.keys(cardElements).forEach(function(key){
+            cardElements[key].classList.remove("selected");
+          });
+          tile.classList.add("selected");
+          tryMatch();
+        });
+        cardGrid.appendChild(tile);
+      });
+      shuffle(q.pairs).forEach(function(pair){
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip match-keyword";
+        chip.textContent = pair.keyword;
+        if(q.matchedKeys[pair.key]) chip.classList.add("matched");
+        keywordElements[pair.keyword] = chip;
+        chip.addEventListener("click", function(){
+          if(q.resolved || q.matchedKeys[pair.key]) return;
+          q.selectedKeyword = pair.keyword;
+          Object.keys(keywordElements).forEach(function(keyword){
+            keywordElements[keyword].classList.remove("selected");
+          });
+          chip.classList.add("selected");
+          tryMatch();
+        });
+        keywordList.appendChild(chip);
+      });
+      function tryMatch(){
+        if(!q.selectedCard || !q.selectedKeyword) return;
+        var pair = q.pairs.filter(function(candidate){
+          return candidate.key === q.selectedCard && candidate.keyword === q.selectedKeyword;
+        })[0];
+        if(pair){
+          q.matchedKeys[pair.key] = true;
+          cardElements[pair.key].classList.remove("selected");
+          cardElements[pair.key].classList.add("matched");
+          keywordElements[pair.keyword].classList.remove("selected");
+          keywordElements[pair.keyword].classList.add("matched");
+          recordCardStat(pair.item, false);
+          showToast("정답!", "ok");
+          q.selectedCard = null;
+          q.selectedKeyword = null;
+          if(Object.keys(q.matchedKeys).length === q.pairs.length){
+            q.resolved = true;
+            session.score++;
+            setTimeout(advance, 650);
+          }
+        }else{
+          q.attemptsLeft--;
+          Array.prototype.forEach.call(document.getElementById("quiz-chances").children, function(dot, index){
+            dot.classList.toggle("used", index >= q.attemptsLeft);
+          });
+          buzz();
+          showToast("땡!", "bad");
+          var wrongCard = cardElements[q.selectedCard];
+          var wrongKeyword = keywordElements[q.selectedKeyword];
+          wrongCard.classList.add("wrong-flash");
+          wrongKeyword.classList.add("wrong-flash");
+          setTimeout(function(){
+            if(wrongCard) wrongCard.classList.remove("wrong-flash","selected");
+            if(wrongKeyword) wrongKeyword.classList.remove("wrong-flash","selected");
+          }, 420);
+          q.selectedCard = null;
+          q.selectedKeyword = null;
+          if(q.attemptsLeft <= 0){
+            q.resolved = true;
+            q.pairs.forEach(function(remaining){
+              if(!q.matchedKeys[remaining.key]){
+                recordCardStat(remaining.item, true);
+                session.wrong.push({ kind:"card", name:remaining.item.name, dirLabel:remaining.item.dirLabel });
+              }
+            });
+            setTimeout(advance, 650);
+          }
+        }
+      }
+    }else if(q.type === "multi" || (q.type === "polarity" && Array.isArray(q.selected))){
       document.getElementById("quiz-prompt").textContent = "이 카드에 해당하는 키워드를 모두 고르세요.";
       if(q.type === "polarity") document.getElementById("quiz-prompt").textContent = "A/B 두 해석의 성격을 모두 고르세요.";
       multiWrap.style.display = "flex";
@@ -1165,6 +1357,7 @@
   function updateSubmitEnabled(){
     var q = currentQ();
     var btn = document.getElementById("btn-submit");
+    if(q.type === "match"){ btn.disabled = true; return; }
     if(Array.isArray(q.selected)){ btn.disabled = q.selected.length === 0; }
     else{ btn.disabled = !q.selected; }
   }
@@ -1195,6 +1388,7 @@
 
   function handleSubmit(){
     var q = currentQ();
+    if(q.type === "match") return;
     if(q.type === "polarity"){
       if(q.resolved) return;
       q.resolved = true;
@@ -1396,7 +1590,7 @@
     var keywords = item.tokens.length
       ? item.tokens.map(function(token){ return escapeHtml(token); }).join(", ")
       : "이 카드는 역방향 의미가 따로 없습니다.";
-    return '<div class="card-polarity">' + strengthInfo +
+    return '<div class="card-polarity">' + renderMemoryGauge(item, true) + strengthInfo +
       (note ? '<div class="card-polarity-note">' + note + '</div>' : '') +
       '<div class="card-polarity-keywords">' + keywords + '</div></div>';
   }
@@ -1505,7 +1699,7 @@
 
   function renderCardKeywords(item){
     var interpretation = A_OR_B_INTERPRETATIONS[keyOf(item)];
-    if(!interpretation) return "";
+    if(!interpretation) return renderMemoryGauge(item, true);
 
     var cardStrengths = cardStrengthMap[item.cardId];
     var score = cardStrengths && cardStrengths[item.dir];
@@ -1518,7 +1712,7 @@
       var branchScore = branchScores && branchScores[branch.label];
       var scoreHtml = branchScore
         ? renderStrengthInfo(branchScore)
-        : '<div class="ab-unrated">카드뉴스에 강도 점수 미기재</div>';
+        : "";
       html += '<div class="ab-row">' + label + '<div class="ab-row-content">' +
         scoreHtml + '<div class="ab-keywords">' + keywords + '</div></div></div>';
     });
@@ -1528,11 +1722,11 @@
         '</div>';
     }
     if(interpretation.additional && interpretation.additional.length){
-      html += '<div class="ab-common"><b>추가 해석 (강도 점수 미기재):</b> ' +
+      html += '<div class="ab-common"><b>추가 해석:</b> ' +
         interpretation.additional.map(function(keyword){ return escapeHtml(keyword); }).join(", ") +
         '</div>';
     }
-    return html + '</div>';
+    return renderMemoryGauge(item, true) + html + '</div>';
   }
 
   function openKeywordModal(keyword){
