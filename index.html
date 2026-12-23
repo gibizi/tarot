@@ -103,6 +103,8 @@
 
   /* ---------- quiz top bar ---------- */
   .quiz-top{ display:flex; align-items:center; justify-content:space-between; }
+  .quiz-top.bonus-progress{ position:relative; justify-content:center; }
+  .quiz-top.bonus-progress #quiz-progress-label{ position:absolute; left:50%; transform:translateX(-50%); font-family:var(--font-display); font-size:20px; color:var(--accent); }
   .progress-label{ font-size:13px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
   .chances{ display:flex; gap:5px; }
   .chance-dot{ width:9px; height:9px; border-radius:50%; background:var(--accent); transition:background .2s, transform .2s; }
@@ -114,7 +116,7 @@
   #view-quiz{ gap:6px; padding:10px 18px 0; }
   .card-stage{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:2px 0 0; }
   .card-frame{ position:relative; border-radius:16px; padding:4px; background:var(--surface); border:1px solid var(--border); box-shadow:0 18px 40px -20px rgba(0,0,0,.65); }
-  .card-frame img{ display:block; width:min(104px, 15vh); border-radius:11px; }
+  .card-frame img{ display:block; width:132px; max-width:42vw; border-radius:11px; }
   .card-frame.shake{ animation:shake .42s ease; }
   @keyframes shake{
     10%,90%{ transform:translateX(-1px); }
@@ -131,7 +133,7 @@
 
   .options-grid{ display:grid; grid-template-columns:repeat(3, auto); gap:8px; justify-content:center; }
   .grid-tile{ position:relative; border-radius:8px; overflow:hidden; border:2px solid var(--border); cursor:pointer; line-height:0; }
-  .grid-tile img{ display:block; height:min(96px, 14vh); width:auto; }
+  .grid-tile img{ display:block; height:min(132px, 22vh); width:auto; }
   .grid-tile::after{ content:""; position:absolute; inset:0; background:rgba(202,161,77,0.5); opacity:0; transition:opacity .15s ease; }
   .grid-tile.selected{ border-color:var(--accent); }
   .grid-tile.selected::after{ opacity:1; }
@@ -145,20 +147,28 @@
   .question-prompt{ font-size:13px; color:var(--text-dim); text-align:center; padding:0 6px; }
   .category-game-view{ padding:10px 14px 14px; gap:8px; }
   .category-game-category{ text-align:center; font-size:26px; line-height:1.2; color:var(--accent); }
+  .category-game-category[hidden]{ display:none; }
   .category-game-description{ padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13px; line-height:1.45; white-space:pre-line; }
-  .category-game-options{ display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px 14px; }
+  .category-game-options{ display:grid; grid-template-columns:repeat(4,auto); justify-content:center; gap:8px 12px; }
+  .category-game-options.two-column{ grid-template-columns:repeat(2,auto); gap:12px 24px; }
   .category-game-choice{ appearance:none; display:flex; align-items:center; justify-content:center; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--text); cursor:pointer; }
   .category-game-choice:hover:not(:disabled) img{ filter:brightness(1.08); }
   .category-game-choice:focus-visible img{ outline:2px solid var(--accent); outline-offset:3px; }
   .category-game-choice.selected img{ outline:2px solid var(--accent); outline-offset:3px; }
   .category-game-choice:disabled{ opacity:.45; cursor:default; }
-  .category-game-choice img{ display:block; width:min(58px, 15vw); max-height:min(14vh, 88px); object-fit:contain; border-radius:5px; }
-  .category-game-slots{ display:grid; justify-content:center; gap:10px; }
-  .category-game-slot{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:64px; padding:2px; text-align:center; }
+  .category-game-choice img{ display:block; width:min(112px, 30vw); max-height:min(20vh, 156px); object-fit:contain; border-radius:5px; }
+  .category-game-options.two-column .category-game-choice img{ width:min(140px, 38vw); max-height:min(27vh, 210px); }
+  .category-game-slots{ display:grid; justify-content:center; gap:10px; margin-top:12px; }
+  .category-game-slot{ display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
   .category-game-slot-label{ color:var(--accent); font-size:11px; font-weight:800; }
+  .category-game-slot-card{ appearance:none; display:flex; align-items:center; justify-content:center; width:min(112px, calc((100vw - 48px) / 2)); height:min(164px, 26vh); padding:0; border:1px dashed var(--border); border-radius:10px; background:rgba(255,255,255,.02); color:var(--text); cursor:pointer; }
+  .category-game-slot-card:disabled{ cursor:default; }
+  .category-game-slot-card:not(:disabled):hover{ border-color:var(--accent); }
+  .category-game-slot-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .category-game-slots.three-slots .category-game-slot-card{ width:min(112px, calc((100vw - 48px) / 3)); }
   .category-game-slot-empty{ color:var(--text-faint); font-size:11px; }
-  .category-game-slot img{ width:auto; max-width:38px; max-height:56px; object-fit:contain; border-radius:4px; }
-  .category-game-controls{ display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:auto; }
+  .category-game-slot img{ width:auto; max-width:72px; max-height:120px; object-fit:contain; border-radius:4px; }
+  .category-game-controls{ display:grid; grid-template-columns:1fr; gap:8px; margin-top:auto; }
   .category-game-controls[hidden]{ display:none; }
   .category-game-controls .btn{ font-size:14px; padding:9px 8px; }
   .category-game-view .toast{ position:fixed; }
@@ -250,7 +260,8 @@
   .result-score .num{ font-family:var(--font-display); font-size:56px; color:var(--accent); }
   .result-score .den{ font-size:22px; color:var(--text-dim); }
   .result-score .caption{ font-size:13px; color:var(--text-dim); margin-top:4px; }
-  .wrong-table{ display:flex; flex-direction:column; gap:8px; }
+  #view-result{ height:100vh; height:100dvh; overflow:hidden; }
+  .wrong-table{ display:flex; flex:1; flex-direction:column; gap:8px; min-height:0; overflow-y:auto; padding:10px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
   .wrong-table .sec-title{ font-size:13px; color:var(--text-dim); font-weight:700; }
   .wrong-row{ display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
   .wrong-row .nm{ font-weight:700; font-size:14.5px; }
@@ -327,15 +338,14 @@
   .dict-initial-row .btn{ padding:8px 2px; font-size:14px; }
   .dict-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding:2px 2px 8px; }
   .dict-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
-  .dict-tile img{ display:block; width:100%; height:min(82px, 12vh); object-fit:contain; border-radius:8px; }
-  .dict-tile .dict-label{ font-size:10.5px; color:var(--text-dim); text-align:center; line-height:1.3; }
+  .dict-tile img{ display:block; width:100%; border-radius:8px; }
   .memory-gauge{ width:100%; display:flex; flex-direction:column; gap:3px; }
   .memory-gauge-head{ display:flex; justify-content:space-between; align-items:center; font-size:9.5px; color:var(--text-dim); }
   .memory-gauge-head b{ color:var(--text); font-size:10.5px; }
   .memory-gauge-track{ width:100%; height:5px; border-radius:999px; overflow:hidden; background:var(--border); }
   .memory-gauge-fill{ height:100%; border-radius:999px; background:linear-gradient(90deg,var(--violet),var(--accent)); transition:width .25s ease; }
   .card-memory-gauge{ width:100%; max-width:260px; margin:0 auto; }
-  .match-card-tile{ width:62px; border:2px solid var(--border); border-radius:8px; overflow:hidden; cursor:pointer; background:var(--surface); line-height:0; }
+  .match-card-tile{ width:82px; border:2px solid var(--border); border-radius:10px; overflow:hidden; cursor:pointer; background:var(--surface); line-height:0; }
   .match-card-tile img{ display:block; width:100%; }
   .match-card-tile.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
   .match-card-tile.matched{ border-color:var(--success); opacity:.55; pointer-events:none; }
@@ -344,11 +354,17 @@
   .match-keyword.selected{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
   .match-keyword.matched{ border-color:var(--success); color:var(--success); opacity:.55; pointer-events:none; }
   .match-keyword.wrong-flash{ border-color:var(--danger); color:var(--danger); }
-  .match-layout{ display:none; grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr); gap:8px; align-items:start; width:100%; padding:6px 0 80px; }
+  .match-layout{ display:none; grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr); gap:12px; align-items:start; width:100%; padding:8px 0 96px; }
   .match-layout.is-active{ display:grid; }
-  .match-card-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,62px)); gap:6px; justify-content:center; align-content:start; }
-  .match-keyword-list{ display:flex; flex-direction:column; gap:5px; }
-  .match-keyword-list .match-keyword{ width:100%; min-height:42px; padding:6px 8px; font-size:12px; }
+  .match-card-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,82px)); gap:10px; justify-content:center; align-content:start; }
+  .match-keyword-list{ display:flex; flex-direction:column; gap:8px; }
+  .match-keyword-list .match-keyword{ width:100%; min-height:52px; }
+  @media (max-width:360px){
+    .match-card-tile{ width:68px; }
+    .match-card-grid{ grid-template-columns:repeat(2,minmax(0,68px)); gap:7px; }
+    .match-layout{ grid-template-columns:minmax(0,1fr) minmax(100px,.9fr); gap:7px; }
+    .match-keyword-list .match-keyword{ min-height:44px; padding:7px 6px; font-size:12px; }
+  }
   #dict-favorites-actions{ justify-content:flex-start; }
   .dict-keyword-wrap{ display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; }
   .keyword-modal-box{ position:relative; }
@@ -447,7 +463,6 @@
     <div class="category-game-options" id="category-game-options"></div>
     <div class="category-game-slots" id="category-game-slots"></div>
     <div class="category-game-controls" id="category-game-controls" hidden>
-      <button type="button" class="btn btn-ghost" id="category-game-clear">선택 초기화</button>
       <button type="button" class="btn btn-primary" id="category-game-submit" disabled>정답 확인</button>
     </div>
     <p class="empty-note" id="category-game-load-status" aria-live="polite"></p>
@@ -689,15 +704,15 @@
     return a;
   }
   function uniq(arr){
-    var seen={}, out=[];
+    var out=[];
     for(var i=0;i<arr.length;i++){
-      if(!seen[arr[i]]){ seen[arr[i]]=true; out.push(arr[i]); }
+      if(out.indexOf(arr[i]) === -1) out.push(arr[i]);
     }
     return out;
   }
   function sameSet(a,b){
-    if(a.length!==b.length) return false;
-    var sa = a.slice().sort(), sb = b.slice().sort();
+    var sa = uniq(a).slice().sort(), sb = uniq(b).slice().sort();
+    if(sa.length !== sb.length) return false;
     for(var i=0;i<sa.length;i++){ if(sa[i]!==sb[i]) return false; }
     return true;
   }
@@ -970,8 +985,10 @@
 
   function buildMultiQuestion(item, pool){
     var allTokensFlat = [];
-    pool.forEach(function(p){ p.tokens.forEach(function(t){ allTokensFlat.push(t); }); });
-    var correctTokens = item.tokens.slice();
+    pool.forEach(function(p){
+      p.tokens.forEach(function(t){ allTokensFlat.push(String(t).trim()); });
+    });
+    var correctTokens = uniq(item.tokens.map(function(token){ return String(token).trim(); }));
     var needed = Math.max(0, 10 - correctTokens.length);
     var distractorPoolShuffled = shuffle(uniq(allTokensFlat).filter(function(t){
       return correctTokens.indexOf(t) === -1;
@@ -1018,6 +1035,41 @@
     });
     return { type:"overlap", keyword:token, choices:choices,
              correctKeys: correctItems.map(keyOf), attemptsLeft:3, selected:[], resolved:false };
+  }
+
+  function shuffleWithoutAdjacentTypes(types){
+    var names = uniq(types);
+    var counts = {};
+    names.forEach(function(name){ counts[name] = 0; });
+    types.forEach(function(name){ counts[name]++; });
+    var failed = {};
+
+    function arrange(previous){
+      var remaining = names.reduce(function(total, name){ return total + counts[name]; }, 0);
+      if(remaining === 0) return [];
+      var stateKey = names.map(function(name){ return counts[name]; }).join(",") + "|" + (previous || "");
+      if(failed[stateKey]) return null;
+      var candidates = shuffle(names.filter(function(name){
+        return counts[name] > 0 && name !== previous;
+      }));
+      for(var i=0;i<candidates.length;i++){
+        var candidate = candidates[i];
+        counts[candidate]--;
+        var possible = names.every(function(name){
+          var limit = name === candidate ? Math.floor((remaining - 1) / 2) : Math.ceil((remaining - 1) / 2);
+          return counts[name] <= limit;
+        });
+        var rest = possible ? arrange(candidate) : null;
+        counts[candidate]++;
+        if(rest) return [candidate].concat(rest);
+      }
+      failed[stateKey] = true;
+      return null;
+    }
+
+    var ordered = arrange(null);
+    if(!ordered) throw new Error("문제 유형을 연속되지 않게 배치할 수 없습니다.");
+    return ordered;
   }
 
   function wrongFocusedOrder(pool){
@@ -1206,7 +1258,7 @@
     for(var typeIndex=0;typeIndex<randCount-allocated;typeIndex++){
       typePlan.push(typeRemainders[typeIndex].type);
     }
-    typePlan = shuffle(typePlan);
+    typePlan = shuffleWithoutAdjacentTypes(typePlan);
     var matchCount = typePlan.filter(function(type){ return type === "match"; }).length;
     var regularCount = randCount - matchCount;
 
@@ -1439,8 +1491,8 @@
     var position = positions[Math.floor(Math.random() * positions.length)];
     var distractors = shuffle(items.filter(function(candidate){
       return candidate.cardId !== item.cardId;
-    })).slice(0, 2);
-    if(distractors.length !== 2) throw new Error("카드 선택지를 준비하지 못했습니다.");
+    })).slice(0, 3);
+    if(distractors.length !== 3) throw new Error("카드 선택지를 준비하지 못했습니다.");
     return {
       type:"describe",
       item:item,
@@ -1491,6 +1543,7 @@
       : ["가장 좋은 카드", "가장 나쁜 카드"];
     wrap.innerHTML = "";
     wrap.style.gridTemplateColumns = "repeat(" + count + ", auto)";
+    wrap.classList.toggle("three-slots", count === 3);
     for(var i=0;i<count;i++){
       var slot = document.createElement("div");
       slot.className = "category-game-slot";
@@ -1498,18 +1551,33 @@
       title.className = "category-game-slot-label";
       title.textContent = labels[i];
       slot.appendChild(title);
-      var selected = question.selectedItems[i];
+      var selected = question.selectedItems[i] || null;
+      var cardSlot = document.createElement("button");
+      cardSlot.type = "button";
+      cardSlot.className = "category-game-slot-card";
+      cardSlot.disabled = !selected || question.answered;
+      cardSlot.setAttribute("aria-label", selected
+        ? labels[i] + " 카드 " + selected.name + " 선택 해제"
+        : labels[i] + " 빈 선택 칸");
       if(selected){
         var image = document.createElement("img");
         image.src = selected.img;
         image.alt = selected.name;
-        slot.appendChild(image);
+        cardSlot.appendChild(image);
       }else{
         var empty = document.createElement("span");
         empty.className = "category-game-slot-empty";
         empty.textContent = "카드를 선택하세요";
-        slot.appendChild(empty);
+        cardSlot.appendChild(empty);
       }
+      (function(slotIndex){
+        cardSlot.addEventListener("click", function(){
+          if(question.answered || !question.selectedItems[slotIndex]) return;
+          question.selectedItems[slotIndex] = null;
+          renderCategoryGameQuestion();
+        });
+      })(i);
+      slot.appendChild(cardSlot);
       wrap.appendChild(slot);
     }
   }
@@ -1529,6 +1597,7 @@
     categoryHeading.hidden = true;
     var description = document.getElementById("category-game-description");
     var options = document.getElementById("category-game-options");
+    options.classList.remove("two-column");
     var slots = document.getElementById("category-game-slots");
     var controls = document.getElementById("category-game-controls");
     var prompt = document.getElementById("category-game-prompt");
@@ -1540,11 +1609,14 @@
       description.hidden = true;
       slots.style.display = "grid";
       controls.hidden = false;
+      var orderSlots = 3;
       question.items.forEach(function(item){
-        var selected = question.selectedItems.some(function(choice){ return keyOf(choice) === keyOf(item); });
+        var selected = question.selectedItems.some(function(choice){ return choice && keyOf(choice) === keyOf(item); });
         options.appendChild(categoryGameChoice(item, selected, selected, function(){
-          if(question.answered || question.selectedItems.length >= 3) return;
-          question.selectedItems.push(item);
+          if(question.answered || categoryGameSelectionCount(question) >= orderSlots) return;
+          var emptySlot = question.selectedItems.indexOf(null);
+          if(emptySlot === -1) emptySlot = question.selectedItems.length;
+          question.selectedItems[emptySlot] = item;
           renderCategoryGameQuestion();
         }));
       });
@@ -1556,19 +1628,25 @@
       description.hidden = true;
       slots.style.display = "grid";
       controls.hidden = false;
+      var bestWorstSlots = 2;
       question.items.forEach(function(item){
-        var selected = question.selectedItems.some(function(choice){ return keyOf(choice) === keyOf(item); });
+        var selected = question.selectedItems.some(function(choice){ return choice && keyOf(choice) === keyOf(item); });
         options.appendChild(categoryGameChoice(item, selected, selected, function(){
-          if(question.answered || question.selectedItems.length >= 2) return;
-          question.selectedItems.push(item);
+          if(question.answered || categoryGameSelectionCount(question) >= bestWorstSlots) return;
+          var emptySlot = question.selectedItems.indexOf(null);
+          if(emptySlot === -1) emptySlot = question.selectedItems.length;
+          question.selectedItems[emptySlot] = item;
           renderCategoryGameQuestion();
         }));
       });
       renderCategoryGameSlots(question);
     }else{
-      prompt.textContent = question.positionLabel + " 설명과 가장 잘 맞는 카드를 고르세요.";
+      categoryHeading.textContent = question.positionLabel;
+      categoryHeading.hidden = false;
+      prompt.textContent = "다음 설명에 맞는 카드를 고르세요.";
       description.textContent = question.description;
       description.hidden = false;
+      options.classList.add("two-column");
       slots.style.display = "none";
       controls.hidden = true;
       question.items.forEach(function(item){
@@ -1577,11 +1655,20 @@
         }));
       });
     }
-    var selectedCount = question.selectedItems ? question.selectedItems.length : 0;
-    document.getElementById("category-game-clear").disabled = selectedCount === 0;
+    var requiredCount = question.type === "order" ? 3 : question.type === "bestworst" ? 2 : 0;
     document.getElementById("category-game-submit").disabled =
-      question.type === "order" ? selectedCount !== 3 :
-        question.type === "bestworst" ? selectedCount !== 2 : true;
+      requiredCount === 0 || !categoryGameHasCompleteSelection(question, requiredCount);
+  }
+
+  function categoryGameSelectionCount(question){
+    return question.selectedItems.filter(function(item){ return !!item; }).length;
+  }
+
+  function categoryGameHasCompleteSelection(question, count){
+    for(var i=0;i<count;i++){
+      if(!question.selectedItems[i]) return false;
+    }
+    return true;
   }
 
   function categoryGameCorrectAnswerMarkup(question){
@@ -1713,10 +1800,11 @@
     var q = currentQ();
     if(q.type !== "overlap" && q.type !== "polarity" && q.type !== "match"){ markCardPresented(q.item); }
     document.getElementById("quiz-progress-label").textContent = q.type === "polarity"
-      ? (TOTAL_Q+1) + " / " + TOTAL_Q + " · 보너스"
+      ? "보너스"
       : q.type === "match"
-        ? "짝맞추기 · 6쌍"
+        ? (session.index+1) + " / " + TOTAL_Q + " · 짝맞추기"
         : (session.index+1) + " / " + TOTAL_Q;
+    document.querySelector("#view-quiz .quiz-top").classList.toggle("bonus-progress", q.type === "polarity");
     document.getElementById("quiz-progress-fill").style.width = q.type === "polarity"
       ? "100%"
       : Math.round(((session.index)/TOTAL_Q)*100) + "%";
@@ -1873,7 +1961,6 @@
               if(!q.matchedKeys[remaining.key]){
                 recordCardStat(remaining.item, true);
                 session.wrong.push({ kind:"card", name:remaining.item.name, dirLabel:remaining.item.dirLabel });
-                session.wrong.push({ kind:"keyword", keyword:remaining.keyword });
               }
             });
             setTimeout(advance, 650);
@@ -3033,8 +3120,7 @@
       items.forEach(function(item){
         var tile = document.createElement("div");
         tile.className = "dict-tile";
-        tile.innerHTML = '<img src="' + item.img + '" alt="">' +
-          '<div class="dict-label">' + escapeHtml(item.name + " · " + item.dirLabel) + '</div>';
+        tile.innerHTML = '<img src="' + item.img + '" alt="' + escapeHtml(item.name + " · " + item.dirLabel) + '">';
         tile.addEventListener("click", function(){ openCardModal(item.name, item.dirLabel); });
         favoriteGrid.appendChild(tile);
       });
@@ -3131,8 +3217,7 @@
       items.forEach(function(item){
         var tile = document.createElement("div");
         tile.className = "dict-tile";
-        tile.innerHTML = '<img src="' + item.img + '" alt="">' +
-          '<div class="dict-label">' + escapeHtml(item.name) + '</div>';
+        tile.innerHTML = '<img src="' + item.img + '" alt="' + escapeHtml(item.name) + '">';
         tile.addEventListener("click", function(){ openCardModal(item.name, item.dirLabel); });
         grid.appendChild(tile);
       });
@@ -3195,13 +3280,6 @@
   document.getElementById("btn-category-result-home").addEventListener("click", goHome);
   document.getElementById("btn-filter-random").addEventListener("click", function(){ startGame(null); });
   document.getElementById("category-game-retry").addEventListener("click", startCategoryGame);
-  document.getElementById("category-game-clear").addEventListener("click", function(){
-    if(!categoryGameSession) return;
-    var question = categoryGameSession.questions[categoryGameSession.index];
-    if(question.answered) return;
-    question.selectedItems = [];
-    renderCategoryGameQuestion();
-  });
   document.getElementById("category-game-submit").addEventListener("click", submitCategoryGameAnswer);
   document.getElementById("category-feedback-confirm").addEventListener("click", function(){
     document.getElementById("category-feedback-overlay").classList.remove("is-active");
