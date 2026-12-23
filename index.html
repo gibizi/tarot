@@ -151,6 +151,7 @@
   .category-game-description{ padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13px; line-height:1.45; white-space:pre-line; }
   .category-game-options{ display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px 12px; }
   .category-game-options.two-column{ grid-template-columns:repeat(2,auto); gap:12px 24px; }
+  .category-game-options.best-worst{ gap:4px 12px; }
   .category-game-choice{ appearance:none; display:flex; align-items:center; justify-content:center; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--text); cursor:pointer; }
   .category-game-choice:hover:not(:disabled) img{ filter:brightness(1.08); }
   .category-game-choice:focus-visible img{ outline:2px solid var(--accent); outline-offset:3px; }
@@ -158,16 +159,20 @@
   .category-game-choice:disabled{ opacity:.45; cursor:default; }
   .category-game-choice img{ display:block; width:min(112px, 30vw); max-height:min(20vh, 156px); object-fit:contain; border-radius:5px; }
   .category-game-options.two-column .category-game-choice img{ width:min(140px, 38vw); max-height:min(27vh, 210px); }
+  .category-game-options.best-worst .category-game-choice img{ width:min(88px, 25vw); max-height:min(15vh, 112px); }
   .category-game-slots{ display:grid; justify-content:center; gap:10px; margin-top:12px; }
+  .category-game-slots.best-worst{ margin-top:4px; gap:6px; }
   .category-game-slot{ display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
   .category-game-slot-label{ color:var(--accent); font-size:11px; font-weight:800; }
   .category-game-slot-card{ appearance:none; display:flex; align-items:center; justify-content:center; width:min(112px, calc((100vw - 48px) / 2)); height:min(164px, 26vh); padding:0; border:1px dashed var(--border); border-radius:10px; background:rgba(255,255,255,.02); color:var(--text); cursor:pointer; }
+  .category-game-slots.best-worst .category-game-slot-card{ width:min(100px, calc((100vw - 48px) / 2)); height:min(112px, 16vh); }
   .category-game-slot-card:disabled{ cursor:default; }
   .category-game-slot-card:not(:disabled):hover{ border-color:var(--accent); }
   .category-game-slot-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
   .category-game-slots.three-slots .category-game-slot-card{ width:min(112px, calc((100vw - 48px) / 3)); }
   .category-game-slot-empty{ color:var(--text-faint); font-size:11px; }
   .category-game-slot img{ width:auto; max-width:72px; max-height:120px; object-fit:contain; border-radius:4px; }
+  .category-game-slots.best-worst .category-game-slot img{ max-width:64px; max-height:96px; }
   .category-game-controls{ display:grid; grid-template-columns:1fr; gap:8px; margin-top:auto; }
   .category-game-controls[hidden]{ display:none; }
   .category-game-controls .btn{ font-size:14px; padding:9px 8px; }
@@ -488,8 +493,8 @@
       <div class="tag" id="category-feedback-status">틀렸습니다</div>
       <div class="answer" id="category-feedback-answer"></div>
       <button type="button" class="btn btn-primary" id="category-feedback-confirm">확인</button>
-      <button type="button" class="btn btn-ghost modal-user-answer-toggle" id="category-feedback-answer-toggle" aria-expanded="true" aria-controls="category-feedback-user-answer">내가 적은 답</button>
-      <div class="modal-user-answer" id="category-feedback-user-answer">
+      <button type="button" class="btn btn-ghost modal-user-answer-toggle" id="category-feedback-answer-toggle" aria-expanded="false" aria-controls="category-feedback-user-answer">내가 적은 답</button>
+      <div class="modal-user-answer" id="category-feedback-user-answer" hidden>
         <div class="modal-user-answer-text" id="category-feedback-user-answer-text"></div>
       </div>
     </div>
@@ -1544,6 +1549,7 @@
     wrap.innerHTML = "";
     wrap.style.gridTemplateColumns = "repeat(" + count + ", auto)";
     wrap.classList.toggle("three-slots", count === 3);
+    wrap.classList.toggle("best-worst", question.type === "bestworst");
     for(var i=0;i<count;i++){
       var slot = document.createElement("div");
       slot.className = "category-game-slot";
@@ -1597,7 +1603,7 @@
     categoryHeading.hidden = true;
     var description = document.getElementById("category-game-description");
     var options = document.getElementById("category-game-options");
-    options.classList.remove("two-column");
+    options.classList.remove("two-column", "best-worst");
     var slots = document.getElementById("category-game-slots");
     var controls = document.getElementById("category-game-controls");
     var prompt = document.getElementById("category-game-prompt");
@@ -1626,6 +1632,7 @@
       categoryHeading.hidden = false;
       prompt.textContent = "가장 좋은 카드를 먼저, 가장 나쁜 카드를 다음에 누르세요.";
       description.hidden = true;
+      options.classList.add("best-worst");
       slots.style.display = "grid";
       controls.hidden = false;
       var bestWorstSlots = 2;
@@ -1721,8 +1728,8 @@
     document.getElementById("category-feedback-status").textContent = "틀렸습니다";
     document.getElementById("category-feedback-answer").innerHTML = categoryGameCorrectAnswerMarkup(question);
     document.getElementById("category-feedback-user-answer-text").textContent = categoryGameSelectedAnswer(question);
-    document.getElementById("category-feedback-user-answer").hidden = false;
-    document.getElementById("category-feedback-answer-toggle").setAttribute("aria-expanded", "true");
+    document.getElementById("category-feedback-user-answer").hidden = true;
+    document.getElementById("category-feedback-answer-toggle").setAttribute("aria-expanded", "false");
     document.getElementById("category-feedback-overlay").classList.add("is-active");
   }
 
