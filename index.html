@@ -149,7 +149,7 @@
   .category-game-category{ text-align:center; font-size:26px; line-height:1.2; color:var(--accent); }
   .category-game-category[hidden]{ display:none; }
   .category-game-description{ padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13px; line-height:1.45; white-space:pre-line; }
-  .category-game-options{ display:grid; grid-template-columns:repeat(4,auto); justify-content:center; gap:8px 12px; }
+  .category-game-options{ display:grid; grid-template-columns:repeat(3,auto); justify-content:center; gap:8px 12px; }
   .category-game-options.two-column{ grid-template-columns:repeat(2,auto); gap:12px 24px; }
   .category-game-choice{ appearance:none; display:flex; align-items:center; justify-content:center; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--text); cursor:pointer; }
   .category-game-choice:hover:not(:disabled) img{ filter:brightness(1.08); }
@@ -2121,12 +2121,13 @@
             '<b>"' + escapeHtml(q.keyword) + '"</b> 키워드를 포함하는 카드는<br>' + escapeHtml(labelsText) + ' 입니다.';
         }else{
           recordCardStat(q.item, true);
-          session.wrong.push({ kind:"card", name:q.item.name, dirLabel:q.item.dirLabel });
           if(q.type === "single" || q.type === "multi"){
             var missedKeywords = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer];
-            missedKeywords.forEach(function(keyword){
+            uniq(missedKeywords).forEach(function(keyword){
               session.wrong.push({ kind:"keyword", keyword:keyword });
             });
+          }else{
+            session.wrong.push({ kind:"card", name:q.item.name, dirLabel:q.item.dirLabel });
           }
           var answerText = q.type === "multi" ? q.correctAnswer.join(", ") : q.correctAnswer;
           document.getElementById("modal-answer-text").innerHTML =
